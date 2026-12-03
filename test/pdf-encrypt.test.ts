@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import * as PDFJS from "pdfjs-dist/legacy/build/pdf.mjs";
 import {
@@ -30,7 +30,6 @@ async function readWithPdfJs(bytes: Uint8Array, password?: string): Promise<PdfJ
     const task = PDFJS.getDocument({
         data: bytes.slice(),
         password,
-        isEvalSupported: false,
         verbosity: 0,
     });
     const pdf = await task.promise;
@@ -44,7 +43,7 @@ async function readWithPdfJs(bytes: Uint8Array, password?: string): Promise<PdfJ
         }
         return { pageCount: pdf.numPages, text };
     } finally {
-        await pdf.destroy();
+        await task.destroy();
     }
 }
 
@@ -147,17 +146,17 @@ test("keeps document metadata readable after decryption", async () => {
     const task = PDFJS.getDocument({
         data: encrypted.slice(),
         password: "metadata",
-        isEvalSupported: false,
         verbosity: 0,
     });
     const pdf = await task.promise;
 
     try {
         const metadata = await pdf.getMetadata();
-        assert.equal(metadata.info.Title, "Report (final) \\ 2026 — café");
-        assert.equal(metadata.info.Author, "财务团队");
+        const info = metadata.info as { Title?: string; Author?: string };
+        assert.equal(info.Title, "Report (final) \\ 2026 — café");
+        assert.equal(info.Author, "财务团队");
     } finally {
-        await pdf.destroy();
+        await task.destroy();
     }
 });
 

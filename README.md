@@ -50,6 +50,26 @@ yarn dev
 yarn build
 ```
 
+## 🧪 Testing
+
+Unit tests are powered by [Vitest](https://vitest.dev) with jsdom and browser API mocks.
+The `test/` folder mirrors the source layout: one test file per utility module, plus smoke tests for every tool page.
+
+```bash
+# Run the whole test suite once
+yarn test
+
+# Watch mode while developing
+yarn test:watch
+
+# Coverage report (HTML output in coverage/)
+yarn test:coverage
+
+# Type-check source code and tests
+yarn typecheck
+yarn test:typecheck
+```
+
 ## 🚗 License
 
 Distributed under the `MIT License`.

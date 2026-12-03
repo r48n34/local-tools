@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import type { OcrResult } from "../src/utils/ocr.ts";
 import { formatCombinedOcrText, getOcrLanguages, getTextDownloadName } from "../src/utils/ocr.ts";
 

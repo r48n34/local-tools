@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import type { AudioCommandOptions, AudioFormatId } from "../src/types/audioExtractor.ts";
 import {
     AUDIO_FORMATS,

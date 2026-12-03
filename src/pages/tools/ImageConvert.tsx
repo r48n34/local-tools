@@ -81,11 +81,9 @@ const ACCEPTED_TYPES = [
     "image/webp",
 ];
 
-const PLACEHOLDER_PREVIEW = `data:image/svg+xml;charset=utf-8,${
-    encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="100%" height="100%" fill="#f1f3f5"/><text x="50%" y="50%" font-family="sans-serif" font-size="28" fill="#868e96" text-anchor="middle">Preview unavailable</text></svg>',
-    )
-}`;
+const PLACEHOLDER_PREVIEW = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="100%" height="100%" fill="#f1f3f5"/><text x="50%" y="50%" font-family="sans-serif" font-size="28" fill="#868e96" text-anchor="middle">Preview unavailable</text></svg>',
+)}`;
 
 function releaseOutputUrls(output: ConvertedImageOutput): void {
     URL.revokeObjectURL(output.previewUrl);
@@ -93,9 +91,7 @@ function releaseOutputUrls(output: ConvertedImageOutput): void {
 }
 
 function describeFailures(failures: ImageConvertFailure[]): string {
-    const shown = failures.slice(0, 3).map((failure) =>
-        `${failure.fileName}: ${failure.message}`
-    );
+    const shown = failures.slice(0, 3).map((failure) => `${failure.fileName}: ${failure.message}`);
     const rest = failures.length - shown.length;
     return rest > 0 ? `${shown.join(" · ")} · and ${rest} more` : shown.join(" · ");
 }
@@ -130,11 +126,12 @@ function UploadFormComp() {
     const inputTotalSize = images.reduce((total, image) => total + image.file.size, 0);
     const outputTotalSize = outputs.reduce((total, output) => total + output.size, 0);
     const savedBytes = inputTotalSize - outputTotalSize;
-    const savingsLabel = inputTotalSize > 0 && savedBytes !== 0
-        ? savedBytes > 0
-            ? `${Math.round((savedBytes / inputTotalSize) * 100)}% smaller`
-            : `${Math.round((-savedBytes / inputTotalSize) * 100)}% larger`
-        : null;
+    const savingsLabel =
+        inputTotalSize > 0 && savedBytes !== 0
+            ? savedBytes > 0
+                ? `${Math.round((savedBytes / inputTotalSize) * 100)}% smaller`
+                : `${Math.round((-savedBytes / inputTotalSize) * 100)}% larger`
+            : null;
 
     useEffect(() => {
         // Everything below is created imperatively, so hand it back on unmount.
@@ -176,8 +173,8 @@ function UploadFormComp() {
                 previewUrlsRef.current.set(id, url);
                 setImages((current) =>
                     current.map((image) =>
-                        image.id === id ? { ...image, previewUrl: url } : image
-                    )
+                        image.id === id ? { ...image, previewUrl: url } : image,
+                    ),
                 );
             })
             .catch(() => {
@@ -186,8 +183,8 @@ function UploadFormComp() {
                 }
                 setImages((current) =>
                     current.map((image) =>
-                        image.id === id ? { ...image, previewUrl: PLACEHOLDER_PREVIEW } : image
-                    )
+                        image.id === id ? { ...image, previewUrl: PLACEHOLDER_PREVIEW } : image,
+                    ),
                 );
             });
     }
@@ -248,15 +245,19 @@ function UploadFormComp() {
         setProgress({ completed: 0, total: images.length });
 
         try {
-            const result = await convertImages(images.map((image) => image.file), settings, {
-                signal: controller.signal,
-                onProgress: (completed, total) => {
-                    if (runIdRef.current !== runId) {
-                        return;
-                    }
-                    setProgress({ completed, total });
+            const result = await convertImages(
+                images.map((image) => image.file),
+                settings,
+                {
+                    signal: controller.signal,
+                    onProgress: (completed, total) => {
+                        if (runIdRef.current !== runId) {
+                            return;
+                        }
+                        setProgress({ completed, total });
+                    },
                 },
-            });
+            );
 
             if (runIdRef.current !== runId || result.aborted) {
                 return;
@@ -280,10 +281,9 @@ function UploadFormComp() {
             setFailures(result.failures);
 
             if (result.failures.length > 0) {
-                toast.error(
-                    `${result.failures.length} of ${images.length} images were skipped`,
-                    { duration: 6000 },
-                );
+                toast.error(`${result.failures.length} of ${images.length} images were skipped`, {
+                    duration: 6000,
+                });
             } else {
                 toast.success(
                     `Converted ${result.images.length} image${result.images.length === 1 ? "" : "s"}`,
@@ -329,18 +329,20 @@ function UploadFormComp() {
         }
 
         try {
-            await toDownloadFileZip(outputs.map((output) => ({
-                name: output.fileName,
-                blob: output.blob,
-            })));
+            await toDownloadFileZip(
+                outputs.map((output) => ({
+                    name: output.fileName,
+                    blob: output.blob,
+                })),
+            );
             toast.success("ZIP archive downloaded");
         } catch (error) {
             toast.error(toErrorMessage(error));
         }
     }
 
-    const failuresAlert = failures.length > 0
-        ? (
+    const failuresAlert =
+        failures.length > 0 ? (
             <Alert
                 color="yellow"
                 variant="light"
@@ -350,8 +352,7 @@ function UploadFormComp() {
             >
                 <Text size="sm">{describeFailures(failures)}</Text>
             </Alert>
-        )
-        : null;
+        ) : null;
 
     return (
         <>
@@ -372,8 +373,9 @@ function UploadFormComp() {
                     {progress && (
                         <Box mb={20}>
                             <ProgressBar
-                                progressNumber={(progress.completed /
-                                    Math.max(1, progress.total)) * 100}
+                                progressNumber={
+                                    (progress.completed / Math.max(1, progress.total)) * 100
+                                }
                                 label={`Converting ${progress.completed} of ${progress.total} images`}
                             />
                             <Group justify="flex-end">
@@ -400,15 +402,11 @@ function UploadFormComp() {
 
                             <Accordion defaultValue="Setting" mt={12}>
                                 <Accordion.Item key="Setting" value="Setting">
-                                    <Accordion.Control>
-                                        Basic setting
-                                    </Accordion.Control>
+                                    <Accordion.Control>Basic setting</Accordion.Control>
 
                                     <Accordion.Panel>
                                         <Grid>
-                                            <Grid.Col
-                                                span={{ base: 12, md: 6, lg: 4 }}
-                                            >
+                                            <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
                                                 <Select
                                                     label="Output format"
                                                     description="Select your output format"
@@ -417,16 +415,16 @@ function UploadFormComp() {
                                                     allowDeselect={false}
                                                     onChange={(value) =>
                                                         updateSettings({
-                                                            format: (value as ImageOutputFormat) ||
+                                                            format:
+                                                                (value as ImageOutputFormat) ||
                                                                 "jpeg",
-                                                        })}
+                                                        })
+                                                    }
                                                 />
                                             </Grid.Col>
 
                                             {formatSupportsQuality(settings.format) && (
-                                                <Grid.Col
-                                                    span={{ base: 12, md: 6, lg: 4 }}
-                                                >
+                                                <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
                                                     <Text fw={500} fz={14}>
                                                         Quality
                                                     </Text>
@@ -437,7 +435,8 @@ function UploadFormComp() {
                                                         mt={12}
                                                         value={settings.quality}
                                                         onChange={(value) =>
-                                                            updateSettings({ quality: value })}
+                                                            updateSettings({ quality: value })
+                                                        }
                                                         min={1}
                                                         max={100}
                                                         step={1}
@@ -451,19 +450,19 @@ function UploadFormComp() {
                                             )}
 
                                             {!customSize && (
-                                                <Grid.Col
-                                                    span={{ base: 12, md: 6, lg: 4 }}
-                                                >
+                                                <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
                                                     <NumberInput
                                                         label="Scale images"
                                                         description="x times each image output res (1 = normal)"
                                                         value={settings.scale}
                                                         onChange={(value) =>
                                                             updateSettings({
-                                                                scale: typeof value === "number"
-                                                                    ? value
-                                                                    : Number(value) || 1,
-                                                            })}
+                                                                scale:
+                                                                    typeof value === "number"
+                                                                        ? value
+                                                                        : Number(value) || 1,
+                                                            })
+                                                        }
                                                         min={0.1}
                                                         max={8}
                                                         step={0.1}
@@ -475,9 +474,7 @@ function UploadFormComp() {
                                         </Grid>
 
                                         <Grid mt={12}>
-                                            <Grid.Col
-                                                span={{ base: 12, md: 6, lg: 4 }}
-                                            >
+                                            <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
                                                 <Checkbox
                                                     label="Set a custom output size"
                                                     description="Use one width for every image"
@@ -488,9 +485,9 @@ function UploadFormComp() {
                                                         updateSettings({
                                                             width: checked ? 1000 : null,
                                                             height: checked
-                                                                ? (settings.keepAspectRatio
+                                                                ? settings.keepAspectRatio
                                                                     ? null
-                                                                    : 1000)
+                                                                    : 1000
                                                                 : null,
                                                         });
                                                     }}
@@ -499,9 +496,7 @@ function UploadFormComp() {
 
                                             {customSize && (
                                                 <>
-                                                    <Grid.Col
-                                                        span={{ base: 12, md: 6, lg: 4 }}
-                                                    >
+                                                    <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
                                                         <NumberInput
                                                             label="New Width (px)"
                                                             description="Every image is resized to this width (empty = keep source width)"
@@ -509,10 +504,12 @@ function UploadFormComp() {
                                                             placeholder="Auto"
                                                             onChange={(value) =>
                                                                 updateSettings({
-                                                                    width: typeof value === "number"
-                                                                        ? value
-                                                                        : null,
-                                                                })}
+                                                                    width:
+                                                                        typeof value === "number"
+                                                                            ? value
+                                                                            : null,
+                                                                })
+                                                            }
                                                             min={1}
                                                             max={16384}
                                                             step={1}
@@ -520,23 +517,25 @@ function UploadFormComp() {
                                                         />
                                                     </Grid.Col>
 
-                                                    <Grid.Col
-                                                        span={{ base: 12, md: 6, lg: 4 }}
-                                                    >
+                                                    <Grid.Col span={{ base: 12, md: 6, lg: 4 }}>
                                                         <NumberInput
                                                             label="New Height (px)"
-                                                            description={settings.keepAspectRatio
-                                                                ? "Calculated per image to keep the aspect ratio"
-                                                                : "Every image is resized to this height"}
+                                                            description={
+                                                                settings.keepAspectRatio
+                                                                    ? "Calculated per image to keep the aspect ratio"
+                                                                    : "Every image is resized to this height"
+                                                            }
                                                             value={settings.height ?? ""}
                                                             disabled={settings.keepAspectRatio}
                                                             placeholder="Auto"
                                                             onChange={(value) =>
                                                                 updateSettings({
-                                                                    height: typeof value === "number"
-                                                                        ? value
-                                                                        : null,
-                                                                })}
+                                                                    height:
+                                                                        typeof value === "number"
+                                                                            ? value
+                                                                            : null,
+                                                                })
+                                                            }
                                                             min={1}
                                                             max={16384}
                                                             step={1}
@@ -566,8 +565,9 @@ function UploadFormComp() {
                                         </Grid>
 
                                         <Text c="dimmed" fz={12} mt={12}>
-                                            Transparency is filled with white for JPEG and BMP. Everything
-                                            runs in your browser, files never leave this device.
+                                            Transparency is filled with white for JPEG and BMP.
+                                            Everything runs in your browser, files never leave this
+                                            device.
                                         </Text>
                                     </Accordion.Panel>
                                 </Accordion.Item>
@@ -579,21 +579,16 @@ function UploadFormComp() {
                                         imgsList={images.map((image) => image.previewUrl)}
                                         nameList={images.map((image) => image.file.name)}
                                         metaList={images.map((image) =>
-                                            formatFileSize(image.file.size)
+                                            formatFileSize(image.file.size),
                                         )}
                                         showsDownload={false}
                                         deleteCb={isConverting ? undefined : removeFile}
                                     />
 
-                                    <Text
-                                        ta="right"
-                                        mt={24}
-                                        fz={18}
-                                        fw={500}
-                                        c="dimmed"
-                                    >
+                                    <Text ta="right" mt={24} fz={18} fw={500} c="dimmed">
                                         Uploaded total: {images.length} file
-                                        {images.length === 1 ? "" : "s"} ({formatFileSize(inputTotalSize)})
+                                        {images.length === 1 ? "" : "s"} (
+                                        {formatFileSize(inputTotalSize)})
                                     </Text>
                                 </Box>
                             )}
@@ -625,13 +620,7 @@ function UploadFormComp() {
 
                     {outputs.length >= 1 && (
                         <Box mx="auto" mt={32}>
-                            <Text
-                                ta={"center"}
-                                fz={38}
-                                fw={300}
-                                mb={8}
-                                mt={12}
-                            >
+                            <Text ta={"center"} fz={38} fw={300} mb={8} mt={12}>
                                 Result images
                             </Text>
 
@@ -640,7 +629,8 @@ function UploadFormComp() {
                                 {formatFileSize(outputTotalSize)}
                                 {inputTotalSize > 0 && (
                                     <>
-                                        {" "}(from {formatFileSize(inputTotalSize)}
+                                        {" "}
+                                        (from {formatFileSize(inputTotalSize)}
                                         {savingsLabel ? `, ${savingsLabel}` : ""})
                                     </>
                                 )}
@@ -651,8 +641,9 @@ function UploadFormComp() {
                             <DisplayCarousel
                                 imgsList={outputs.map((output) => output.previewUrl)}
                                 nameList={outputs.map((output) => output.fileName)}
-                                metaList={outputs.map((output) =>
-                                    `${output.width}×${output.height} · ${formatFileSize(output.size)}`
+                                metaList={outputs.map(
+                                    (output) =>
+                                        `${output.width}×${output.height} · ${formatFileSize(output.size)}`,
                                 )}
                                 showsDownload={true}
                                 downloadCb={downloadOne}

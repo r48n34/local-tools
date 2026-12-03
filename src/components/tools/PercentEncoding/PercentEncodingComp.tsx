@@ -12,7 +12,7 @@ function PercentEncodingComp() {
     useEffect(() => {
         try {
             setDecodedStr(decodeURIComponent(inputString));
-        } catch  {
+        } catch {
             setDecodedStr("<Error - Not valid UTF-8 encoded URI>");
         }
     }, [inputString]);

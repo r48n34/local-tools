@@ -133,7 +133,8 @@ export function computeTargetSize(
         targetHeight = Math.max(1, Math.round(sourceHeight * scale));
     }
 
-    const tooLarge = targetWidth > MAX_CANVAS_SIDE ||
+    const tooLarge =
+        targetWidth > MAX_CANVAS_SIDE ||
         targetHeight > MAX_CANVAS_SIDE ||
         targetWidth * targetHeight > MAX_CANVAS_AREA;
 
@@ -154,9 +155,10 @@ export function formatFileSize(bytes: number): string {
     const units = ["B", "KB", "MB", "GB"];
     const exponent = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
     const value = bytes / 1024 ** exponent;
-    const rounded = exponent === 0
-        ? String(Math.round(value))
-        : String(Number(value.toFixed(value >= 10 ? 1 : 2)));
+    const rounded =
+        exponent === 0
+            ? String(Math.round(value))
+            : String(Number(value.toFixed(value >= 10 ? 1 : 2)));
 
     return `${rounded} ${units[exponent]}`;
 }
@@ -165,11 +167,7 @@ export function formatFileSize(bytes: number): string {
  * Writes a 24 bit, bottom-up BMP. Canvas cannot encode BMP on its own and the
  * format has no quality setting, so this is a plain byte copy of the pixels.
  */
-export function encodeBmpImage(
-    width: number,
-    height: number,
-    rgba: ArrayLike<number>,
-): Uint8Array {
+export function encodeBmpImage(width: number, height: number, rgba: ArrayLike<number>): Uint8Array {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
         throw new Error("BMP images need a positive width and height.");
     }
@@ -437,24 +435,24 @@ function renderToCanvas(
     return canvas;
 }
 
-function canvasToBlob(
-    canvas: HTMLCanvasElement,
-    type: string,
-    quality?: number,
-): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
     return new Promise((resolve, reject) => {
         if (typeof canvas.toBlob !== "function") {
             reject(new Error("This browser cannot encode images."));
             return;
         }
 
-        canvas.toBlob((blob) => {
-            if (blob) {
-                resolve(blob);
-            } else {
-                reject(new Error(`This browser could not encode ${type}.`));
-            }
-        }, type, quality);
+        canvas.toBlob(
+            (blob) => {
+                if (blob) {
+                    resolve(blob);
+                } else {
+                    reject(new Error(`This browser could not encode ${type}.`));
+                }
+            },
+            type,
+            quality,
+        );
     });
 }
 

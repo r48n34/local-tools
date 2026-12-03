@@ -50,8 +50,7 @@ function FooterComp() {
                     </Group>
 
                     <Text c="dimmed" fz={12} mt={4}>
-                        © {new Date().getFullYear()}{" "}
-                        Reemo Studio. All Rights Reserved.
+                        © {new Date().getFullYear()} Reemo Studio. All Rights Reserved.
                     </Text>
                 </Box>
 

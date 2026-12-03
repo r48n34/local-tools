@@ -25,16 +25,16 @@ import type {
     QRCodeDotStyle,
     QRCodeErrorCorrectionLevel,
 } from "@gfazioli/mantine-qr-code";
-import {
-    IconAlertCircle,
-    IconPalette,
-    IconPhoto,
-    IconTag,
-} from "@tabler/icons-react";
+import { IconAlertCircle, IconPalette, IconPhoto, IconTag } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
 
 import QRPreview from "../../common/QRPreview";
-import { defaultQRDesign, qrPresets, type QRDesign, type QRPresetName } from "../../../types/qrCode";
+import {
+    defaultQRDesign,
+    qrPresets,
+    type QRDesign,
+    type QRPresetName,
+} from "../../../types/qrCode";
 import {
     buildQRPayload,
     defaultQRPayloadFields,
@@ -399,7 +399,10 @@ function QRMakingComp() {
                                 description="PNG, WebP and SVG keep the transparency"
                                 checked={design.transparentBackground}
                                 onChange={(event) =>
-                                    updateDesign("transparentBackground", event.currentTarget.checked)
+                                    updateDesign(
+                                        "transparentBackground",
+                                        event.currentTarget.checked,
+                                    )
                                 }
                             />
 
@@ -519,8 +522,8 @@ function QRMakingComp() {
                                         p="xs"
                                     >
                                         <Text fz="xs">
-                                            Set the error correction to H when using a logo, the image
-                                            hides modules.
+                                            Set the error correction to H when using a logo, the
+                                            image hides modules.
                                         </Text>
                                     </Alert>
                                 )}
@@ -548,7 +551,6 @@ function QRMakingComp() {
                             · {downloadName}
                         </Text>
                     </Group> */}
-
                 </Card>
             </Grid.Col>
         </Grid>

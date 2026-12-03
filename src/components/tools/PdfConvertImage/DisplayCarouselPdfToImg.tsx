@@ -23,8 +23,10 @@ function DisplayCarouselPdfToImg({ fileList, deleteCb }: DisplayCarouselProps) {
     const [progressNumber, setProgressNumber] = useState<number>(-1);
 
     async function transferFile(file: File) {
+        const objectUrl = URL.createObjectURL(file);
+
         try {
-            const loadingTask = PDFJS.getDocument(URL.createObjectURL(file));
+            const loadingTask = PDFJS.getDocument({ url: objectUrl });
             const pdf = await loadingTask.promise;
 
             const canvasdiv = document.getElementById("canvas");
@@ -46,12 +48,12 @@ function DisplayCarouselPdfToImg({ fileList, deleteCb }: DisplayCarouselProps) {
                 canvas.width = viewport.width;
 
                 // Render PDF page into canvas context
-                let renderContext = { canvasContext: context, viewport: viewport };
+                let renderContext = { canvas, canvasContext: context, viewport: viewport };
 
                 await page.render(renderContext as any).promise;
 
                 const blob = await new Promise<Blob | null>((resolve) =>
-                    canvas.toBlob(resolve, "image/png")
+                    canvas.toBlob(resolve, "image/png"),
                 );
                 canvas.remove();
                 if (!blob) {
@@ -71,6 +73,7 @@ function DisplayCarouselPdfToImg({ fileList, deleteCb }: DisplayCarouselProps) {
             console.log(error);
             toast.error("Error. Please try another file", { position: "top-right" });
         } finally {
+            URL.revokeObjectURL(objectUrl);
             console.log("DONE");
             setProgressNumber(-1);
         }

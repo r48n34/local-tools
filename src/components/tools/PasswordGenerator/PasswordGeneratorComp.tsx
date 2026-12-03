@@ -313,8 +313,6 @@ function PasswordGeneratorComp() {
                 <Button variant="light" leftSection={<IconRefresh />} onClick={regeneratePassword}>
                     Generate new password
                 </Button>
-
-            
             </Group>
         </Box>
     );

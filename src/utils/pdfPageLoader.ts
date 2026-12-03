@@ -69,7 +69,7 @@ export async function loadPdfFile(file: File): Promise<LoadedPdf> {
         pages.forEach((page) => URL.revokeObjectURL(page.thumbnailUrl));
         throw error;
     } finally {
-        await pdf.destroy();
+        await loadingTask.destroy();
     }
 
     return { source, pages };
