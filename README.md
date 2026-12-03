@@ -24,8 +24,11 @@ URL: https://media-local-tools.vercel.app/
 - ✅ Images convert
 - ✅ PDF to Images convert
 - ✅ Images to PDF convert
+- ✅ PDF password protection (AES-256)
 - ✅ Images get QR
 - ✅ QR maker
+- ✅ Video editor
+- ✅ Video to audio extractor (MP3, M4A, WAV, OGG, FLAC)
 - ⬜️ More images processing related utils
 - ⬜️ Voice related utils
 - ⬜️ Text related utils

@@ -1,27 +1,4 @@
-export const createImage = (url: string) =>
-    new Promise((resolve, reject) => {
-        const image = new Image();
-        image.addEventListener("load", () => resolve(image));
-        image.addEventListener("error", (error) => reject(error));
-        image.setAttribute("crossOrigin", "anonymous"); // needed to avoid cross-origin issues on CodeSandbox
-        image.src = url;
-    });
-
-export function getRadianAngle(degreeValue: number) {
-    return (degreeValue * Math.PI) / 180;
-}
-
-/**
- * Returns the new bounding area of a rotated rectangle.
- */
-export function rotateSize(width: number, height: number, rotation: number) {
-    const rotRad = getRadianAngle(rotation);
-
-    return {
-        width: Math.abs(Math.cos(rotRad) * width) + Math.abs(Math.sin(rotRad) * height),
-        height: Math.abs(Math.sin(rotRad) * width) + Math.abs(Math.cos(rotRad) * height),
-    };
-}
+import { getImageSourceSize, loadImageSource } from "./qrUtils";
 
 export interface CroppedObj {
     height: number;
@@ -30,74 +7,68 @@ export interface CroppedObj {
     y: number;
 }
 
-export default async function getCroppedImg(
-    imageSrc: string,
-    pixelCrop: CroppedObj,
-    rotation = 0,
-    flip = { horizontal: false, vertical: false },
-): Promise<string> {
-    const image = (await createImage(imageSrc)) as any;
+/** Largest side of the cropped canvas: enough pixels for a QR code, no more. */
+export const CROP_MAX_SIZE = 1024;
+
+type CropSource = ImageBitmap | HTMLImageElement;
+
+/** Loads (and caches nothing) the image used for cropping. */
+export function loadCropImage(src: string): Promise<CropSource> {
+    return loadImageSource(src);
+}
+
+/**
+ * Draws only the selected region instead of the whole rotated image, and caps
+ * the output size so dragging the crop never allocates a full-resolution
+ * canvas. The region is clamped to the image, which also keeps the preview
+ * filled when the crop is dragged past an edge.
+ */
+export function cropRegionToCanvas(
+    source: CropSource,
+    region: CroppedObj,
+    maxSize: number = CROP_MAX_SIZE,
+): HTMLCanvasElement | null {
+    const { width: sourceWidth, height: sourceHeight } = getImageSourceSize(source);
+    if (sourceWidth === 0 || sourceHeight === 0) {
+        return null;
+    }
+
+    const x = Math.max(0, Math.min(Math.round(region.x), sourceWidth - 1));
+    const y = Math.max(0, Math.min(Math.round(region.y), sourceHeight - 1));
+    const width = Math.max(1, Math.min(Math.round(region.width), sourceWidth - x));
+    const height = Math.max(1, Math.min(Math.round(region.height), sourceHeight - y));
+
+    const scale = Math.min(1, maxSize / Math.max(width, height));
+    const targetWidth = Math.max(1, Math.round(width * scale));
+    const targetHeight = Math.max(1, Math.round(height * scale));
+
     const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
 
-    if (!ctx) {
-        return "";
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) {
+        return null;
     }
 
-    const rotRad = getRadianAngle(rotation);
+    context.imageSmoothingEnabled = scale < 1;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(source, x, y, width, height, 0, 0, targetWidth, targetHeight);
 
-    // calculate bounding box of the rotated image
-    const { width: bBoxWidth, height: bBoxHeight } = rotateSize(
-        image.width,
-        image.height,
-        rotation,
-    );
+    return canvas;
+}
 
-    // set canvas size to match the bounding box
-    canvas.width = bBoxWidth;
-    canvas.height = bBoxHeight;
-
-    // translate canvas context to a central location to allow rotating and flipping around the center
-    ctx.translate(bBoxWidth / 2, bBoxHeight / 2);
-    ctx.rotate(rotRad);
-    ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1);
-    ctx.translate(-image.width / 2, -image.height / 2);
-
-    // draw rotated image
-    ctx.drawImage(image, 0, 0);
-
-    const croppedCanvas = document.createElement("canvas");
-
-    const croppedCtx = croppedCanvas.getContext("2d");
-
-    if (!croppedCtx) {
-        return "";
-    }
-
-    // Set the size of the cropped canvas
-    croppedCanvas.width = pixelCrop.width;
-    croppedCanvas.height = pixelCrop.height;
-
-    // Draw the cropped image onto the new canvas
-    croppedCtx.drawImage(
-        canvas,
-        pixelCrop.x,
-        pixelCrop.y,
-        pixelCrop.width,
-        pixelCrop.height,
-        0,
-        0,
-        pixelCrop.width,
-        pixelCrop.height,
-    );
-
-    // As Base64 string
-    // return croppedCanvas.toDataURL('image/jpeg');
-
-    // As a blob
-    return new Promise((resolve, _) => {
-        croppedCanvas.toBlob((file) => {
-            resolve(URL.createObjectURL(file!));
-        }, "image/jpeg");
+/** Encodes a cropped canvas as a blob URL for the preview thumbnail. */
+export function canvasToObjectUrl(
+    canvas: HTMLCanvasElement,
+    type: string = "image/jpeg",
+    quality: number = 0.9,
+): Promise<string> {
+    return new Promise((resolve) => {
+        canvas.toBlob(
+            (blob) => resolve(blob ? URL.createObjectURL(blob) : canvas.toDataURL(type, quality)),
+            type,
+            quality,
+        );
     });
 }

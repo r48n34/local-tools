@@ -20,6 +20,8 @@ export const DEFAULT_PRIZES: PrizeRound[] = [
     { id: "grand-prize", name: "Grand Prize", color: "violet", winnerCount: 1 },
 ];
 
+export const PRIZE_COLORS = ["violet", "pink", "red", "orange", "yellow", "green", "cyan", "blue"];
+
 function cellToText(value: CellValue | null | undefined) {
     if (value === null || value === undefined) {
         return "";

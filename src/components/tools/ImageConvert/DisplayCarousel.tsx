@@ -1,51 +1,102 @@
-import { ActionIcon, Box, Button, Card, Group, Image, Tooltip, Text } from "@mantine/core";
+import {
+    ActionIcon,
+    Box,
+    Button,
+    Card,
+    Group,
+    Image,
+    Skeleton,
+    Text,
+    Tooltip,
+} from "@mantine/core";
 import { Carousel } from "@mantine/carousel";
-import { toDownloadFile } from "../../../utils/downloadFile";
+import { useMediaQuery } from "@mantine/hooks";
 import { memo } from "react";
 import { IconDownload, IconTrash } from "@tabler/icons-react";
+import { toDownloadFile } from "../../../utils/downloadFile";
 
 interface DisplayCarouselProps {
-    imgsList: string[]; // URL.createObjectURL list
-    nameList?: string[]; // Regarding URL.createObjectURL name list
-    showsDownload: boolean; // disable download button from the display only mode
-    deleteCb?: (index: number) => void; // Call back to delete one file
+    /** Object URLs, or undefined while a preview is still being generated */
+    imgsList: (string | undefined)[];
+    nameList?: (string | undefined)[];
+    metaList?: (string | undefined)[];
+    /** Show a download button per slide */
+    showsDownload?: boolean;
+    deleteCb?: (index: number) => void;
+    /** Called with the full size file instead of the preview */
+    downloadCb?: (index: number) => void;
 }
 
 function DisplayCarousel({
     imgsList,
     nameList,
+    metaList,
     deleteCb,
+    downloadCb,
     showsDownload = false,
 }: DisplayCarouselProps) {
+    const isCompact = useMediaQuery("(max-width: 62em)");
+    const slidesPerView = isCompact ? 1 : 3;
+    const showIndicators = imgsList.length > slidesPerView && imgsList.length <= 12;
+
     return (
-        <>
-            <Carousel slideSize="30%" slideGap="md" withIndicators height={400}>
-                {imgsList.map((url, i) => (
-                    <Carousel.Slide key={url}>
+        <Carousel
+            slideSize={isCompact ? "100%" : "30%"}
+            slideGap="md"
+            withIndicators={showIndicators}
+            height={430}
+        >
+            {imgsList.map((url, index) => {
+                const name = nameList?.[index];
+                const meta = metaList?.[index];
+
+                return (
+                    // Index keys keep slides mounted while their preview arrives.
+                    <Carousel.Slide key={index}>
                         <Card shadow="sm" padding="lg" radius="md">
                             <Card.Section>
                                 <Box>
-                                    <Image
-                                        src={url}
-                                        style={{ objectFit: "cover" }}
-                                        alt={"Images"}
-                                        height={260}
-                                        width="100%"
-                                    />
+                                    {url ? (
+                                        <Image
+                                            src={url}
+                                            alt={name ?? "Image preview"}
+                                            height={260}
+                                            width="100%"
+                                            fit="cover"
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
+                                    ) : (
+                                        <Skeleton height={260} radius="sm" />
+                                    )}
 
-                                    {!!nameList && !!nameList[i] && (
-                                        <Text ta="center" fw={300} fz={14} mt={12}>
-                                            {nameList[i]}
+                                    {name && (
+                                        <Text
+                                            ta="center"
+                                            fw={300}
+                                            fz={14}
+                                            mt={12}
+                                            lineClamp={1}
+                                            title={name}
+                                        >
+                                            {name}
                                         </Text>
                                     )}
 
-                                    {!!deleteCb && (
+                                    {meta && (
+                                        <Text ta="center" c="dimmed" fz={12} mt={4}>
+                                            {meta}
+                                        </Text>
+                                    )}
+
+                                    {deleteCb && (
                                         <Group justify="flex-end">
                                             <Tooltip label="Remove file">
                                                 <ActionIcon
                                                     variant="light"
-                                                    aria-label="Settings"
-                                                    onClick={() => deleteCb(i)}
+                                                    color="red"
+                                                    aria-label={`Remove ${name ?? "file"}`}
+                                                    onClick={() => deleteCb(index)}
                                                 >
                                                     <IconTrash
                                                         style={{ width: "70%", height: "70%" }}
@@ -64,16 +115,22 @@ function DisplayCarousel({
                                     mt={18}
                                     variant="light"
                                     fullWidth
-                                    onClick={() => toDownloadFile(url, !!nameList && !!nameList[i] ? nameList[i] :  "image.png")}
+                                    onClick={() => {
+                                        if (downloadCb) {
+                                            downloadCb(index);
+                                        } else if (url) {
+                                            toDownloadFile(url, name ?? "image.png");
+                                        }
+                                    }}
                                 >
                                     Download
                                 </Button>
                             )}
                         </Card>
                     </Carousel.Slide>
-                ))}
-            </Carousel>
-        </>
+                );
+            })}
+        </Carousel>
     );
 }
 

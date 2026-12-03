@@ -19,11 +19,11 @@ function QRmaker() {
                 </Text>
 
                 <Text ta={"center"} fz={22} fw={300} mt={-34} c="dimmed">
-                    Your website serverless QR maker
+                    Links, Wi-Fi, email, phone and vCard codes, styled on your device
                 </Text>
 
                 <Group justify="flex-end" mb={12}>
-                    <Tooltip label="Add QR Generator">
+                    <Tooltip label="Add another generator">
                         <ActionIcon
                             variant="light"
                             aria-label="Add"
@@ -33,10 +33,10 @@ function QRmaker() {
                         </ActionIcon>
                     </Tooltip>
 
-                    <Tooltip label="Reduce QR Generator">
+                    <Tooltip label="Remove a generator">
                         <ActionIcon
                             variant="light"
-                            aria-label="Add"
+                            aria-label="Remove generator"
                             disabled={qrMakerCount <= 1}
                             onClick={() => setQrMakerCount((v) => (v >= 2 ? v - 1 : v))}
                         >

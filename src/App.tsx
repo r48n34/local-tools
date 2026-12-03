@@ -2,6 +2,7 @@ import "@mantine/core/styles.css";
 import "@mantine/dropzone/styles.css";
 import "@mantine/carousel/styles.css";
 import "@mantine/spotlight/styles.css";
+import "@gfazioli/mantine-qr-code/styles.css";
 
 import { HelmetProvider } from "react-helmet-async";
 
@@ -19,12 +20,15 @@ import Layout from "./components/common/Layout";
 
 const HomePage = lazy(() => import("./pages/HomePage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
+const AudioExtractor = lazy(() => import("./pages/tools/AudioExtractor"));
 const ImageConvert = lazy(() => import("./pages/tools/ImageConvert"));
 const ImageConvertPDF = lazy(() => import("./pages/tools/ImageConvertPDF"));
 const ImageToText = lazy(() => import("./pages/tools/ImageToText"));
 const LuckyDraw = lazy(() => import("./pages/tools/LuckyDraw"));
+const PasswordGenerator = lazy(() => import("./pages/tools/PasswordGenerator"));
 const PdfConvertImage = lazy(() => import("./pages/tools/PdfConvertImage"));
 const PdfOrganizer = lazy(() => import("./pages/tools/PdfOrganizer"));
+const PdfProtect = lazy(() => import("./pages/tools/PdfProtect"));
 const VideoEditor = lazy(() => import("./pages/tools/VideoEditor"));
 const ScanQR = lazy(() => import("./pages/tools/ScanQR"));
 const QRmaker = lazy(() => import("./pages/tools/QRmaker"));
@@ -65,6 +69,10 @@ export const mainRouteObj = [
                 element: <LuckyDraw />,
             },
             {
+                path: "/passwordGenerator",
+                element: <PasswordGenerator />,
+            },
+            {
                 path: "/pdfConvertImages",
                 element: <PdfConvertImage />,
             },
@@ -73,8 +81,16 @@ export const mainRouteObj = [
                 element: <PdfOrganizer />,
             },
             {
+                path: "/pdfProtect",
+                element: <PdfProtect />,
+            },
+            {
                 path: "/videoEditor",
                 element: <VideoEditor />,
+            },
+            {
+                path: "/audioExtractor",
+                element: <AudioExtractor />,
             },
             {
                 path: "/scanQR",

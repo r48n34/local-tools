@@ -11,6 +11,7 @@ import { memo, useState } from "react";
 import { IconDownload, IconTrash } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import { toDownloadFileZip } from "../../../utils/downloadFile";
+import type { ZipFileEntry } from "../../../types/imageConvert";
 import ProgressBar from "../ImageConvert/ProgressBar";
 
 interface DisplayCarouselProps {
@@ -28,7 +29,7 @@ function DisplayCarouselPdfToImg({ fileList, deleteCb }: DisplayCarouselProps) {
 
             const canvasdiv = document.getElementById("canvas");
             const totalPages = pdf.numPages;
-            let data: string[] = [];
+            const data: ZipFileEntry[] = [];
 
             for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
                 const page = await pdf.getPage(pageNumber);
@@ -48,18 +49,20 @@ function DisplayCarouselPdfToImg({ fileList, deleteCb }: DisplayCarouselProps) {
                 let renderContext = { canvasContext: context, viewport: viewport };
 
                 await page.render(renderContext as any).promise;
-                data.push(canvas.toDataURL("image/png"));
+
+                const blob = await new Promise<Blob | null>((resolve) =>
+                    canvas.toBlob(resolve, "image/png")
+                );
+                canvas.remove();
+                if (!blob) {
+                    throw new Error("This PDF page could not be rendered.");
+                }
+                data.push({ name: `page-${pageNumber}.png`, blob });
 
                 setProgressNumber(Math.floor((pageNumber / totalPages) * 100));
 
                 if (data.length === totalPages) {
-                    toDownloadFileZip(
-                        data.map((v) => ({
-                            originalName: crypto.randomUUID(),
-                            data: v,
-                        })),
-                        "jpeg",
-                    );
+                    await toDownloadFileZip(data);
                     setProgressNumber(-1);
                     toast.success("Done, enjoy your zip file!");
                 }

@@ -1,34 +1,28 @@
 import { ActionIcon, Tooltip } from "@mantine/core";
 import { IconArrowBarToDown } from "@tabler/icons-react";
 
+import { toDownloadFile } from "../../../utils/downloadFile";
+
 type DownloadImagesBtnProps = {
     imgSrc: string;
     fileName: string;
 };
 
-function DownloadImagesBtn({ imgSrc, fileName = "qr_code_images" }: DownloadImagesBtnProps) {
-    function downloadImages() {
-        if (document) {
-            let a = document.createElement("a");
-            (a as any).style = "display: none";
-            document.body.appendChild(a);
-            a.href = imgSrc;
-            a.download = fileName;
-            a.click();
-            window.URL.revokeObjectURL(imgSrc);
-        }
+function DownloadImagesBtn({ imgSrc, fileName }: DownloadImagesBtnProps) {
+    if (imgSrc === "") {
+        return null;
     }
 
     return (
-        <>
-            {imgSrc !== "" && (
-                <Tooltip label={"Download QR"}>
-                    <ActionIcon onClick={() => downloadImages()} variant="light">
-                        <IconArrowBarToDown size="1.125rem" />
-                    </ActionIcon>
-                </Tooltip>
-            )}
-        </>
+        <Tooltip label="Download image">
+            <ActionIcon
+                variant="light"
+                aria-label={`Download ${fileName}`}
+                onClick={() => toDownloadFile(imgSrc, fileName)}
+            >
+                <IconArrowBarToDown size="1.125rem" />
+            </ActionIcon>
+        </Tooltip>
     );
 }
 

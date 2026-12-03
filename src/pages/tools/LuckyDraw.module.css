@@ -1,19 +1,9 @@
-.page {
-    position: relative;
-}
-
 .fullscreen {
     min-height: 100vh;
     overflow: auto;
-    padding: 1rem;
+    padding: 1.5rem 1rem 2rem;
     background:
         radial-gradient(circle at 50% 20%, rgba(132, 94, 247, 0.18), transparent 38%),
-        var(--mantine-color-body);
-}
-
-.hero {
-    background:
-        linear-gradient(135deg, rgba(132, 94, 247, 0.13), rgba(34, 184, 207, 0.08)),
         var(--mantine-color-body);
 }
 

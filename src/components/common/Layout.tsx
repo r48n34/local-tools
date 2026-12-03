@@ -16,6 +16,7 @@ import SpotLightSearch from "./SpotLightSearch";
 import { categoryList } from "../../data/routeData";
 import ToggleThemeBtn from "./ToggleThemeBtn";
 import FooterComp from "./FooterComp";
+import ShareQRBtn from "./ShareQRBtn";
 
 import { groupBy, prop } from "remeda";
 
@@ -46,12 +47,14 @@ function Layout() {
 
                     <Group visibleFrom="sm">
                         <SpotLightSearch />
+                        <ShareQRBtn />
                         <ToggleThemeBtn />
                         {/* <GoUrlBtn title="Github" url={"https://github.com/r48n34/local-tools"} icon={<IconBrandGithubFilled size={16}/>}/> */}
                     </Group>
 
                     <Group hiddenFrom="sm">
                         <Burger opened={opened} onClick={toggle} size="sm" />
+                        <ShareQRBtn />
                         <ToggleThemeBtn />
                         {/* <GoUrlBtn title="Github" url={"https://github.com/r48n34/local-tools"} icon={<IconBrandGithubFilled size={16}/>}/> */}
                     </Group>

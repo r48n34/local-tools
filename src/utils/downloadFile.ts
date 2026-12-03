@@ -1,80 +1,86 @@
-import JSZip from "jszip";
-import { ImageOutputScheme } from "../pages/tools/ImageConvert";
+import type { ZipFileEntry } from "../types/imageConvert";
 
-export function toDownloadFile(str: string, fileName: string = crypto.randomUUID()) {
-    if (typeof window !== "undefined") {
-        const link = document.createElement("a");
-        link.href = str;
-
-        // File name
-        link.download = fileName;
-
-        link.click();
-    }
+/** Anchors must be in the document for Safari to start the download. */
+function triggerDownload(url: string, fileName: string): void {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
 }
 
-export function downloadBlob(blob: Blob, fileName: string) {
+export function toDownloadFile(url: string, fileName: string = crypto.randomUUID()): void {
+    if (typeof window === "undefined") {
+        return;
+    }
+    triggerDownload(url, fileName);
+}
+
+export function downloadBlob(blob: Blob, fileName: string): void {
     if (typeof window === "undefined") {
         return;
     }
 
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    triggerDownload(url, fileName);
+    // Keep the URL alive until the browser has picked the blob up.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function getoneBaseTotalSize(base64Data: string) {
-    let length = base64Data.length;
-
-    // Account for padding characters
-    if (base64Data.endsWith("==")) {
-        length -= 2;
-    } else if (base64Data.endsWith("=")) {
-        length -= 1;
-    }
-
-    // In Byte
-    return Math.ceil((length * 3) / 4);
+export function defaultZipName(prefix = "local-tools-images", date = new Date()): string {
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const stamp = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${
+        pad(date.getHours())
+    }${pad(date.getMinutes())}`;
+    return `${prefix}-${stamp}.zip`;
 }
 
-export function getAllBaseTotalSize(baseStrLs: string[]) {
-    const totalByte = baseStrLs.reduce((acc, str) => {
-        return acc + getoneBaseTotalSize(str);
-    }, 0);
-
-    return {
-        byte: totalByte,
-        kb: totalByte / 1024,
-        mb: totalByte / 1024 / 1024,
-    };
-}
-
+/**
+ * Zips the converted images and downloads them. JSZip is imported on demand so
+ * it stays out of the page bundle until the ZIP button is actually used.
+ */
 export async function toDownloadFileZip(
-    strs: ImageOutputScheme[],
-    currentMineType: "jpeg" | "png" | "bmp" | "webp",
-) {
-    const zip = new JSZip();
-
-    // Add Images to the zip file
-    for (let i = 0; i < strs.length; i++) {
-        const response = await fetch(strs[i].data);
-        const blob = await response.blob();
-        zip.file(`${i + 1}_${strs[i].originalName}.${currentMineType}`, blob);
+    entries: ZipFileEntry[],
+    zipName: string = defaultZipName(),
+): Promise<void> {
+    if (entries.length === 0 || typeof window === "undefined") {
+        return;
     }
 
-    // Generate the zip file
-    const zipData = await zip.generateAsync({
-        type: "blob",
-        streamFiles: true,
-        // compression: "DEFLATE"
-    });
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    const usedNames = new Set<string>();
 
-    // Create a download link for the zip file
-    const link = document.createElement("a");
-    link.href = window.URL.createObjectURL(zipData);
-    link.download = `${crypto.randomUUID()}.zip`;
-    link.click();
+    for (const entry of entries) {
+        const name = uniqueZipEntryName(entry.name || "image", usedNames);
+        // Already compressed formats would only burn CPU, everything else benefits.
+        const compression = entry.blob.type === "image/bmp" ? "DEFLATE" : "STORE";
+        zip.file(name, entry.blob, { compression });
+    }
+
+    const zipBlob = await zip.generateAsync({ type: "blob", streamFiles: true });
+    downloadBlob(zipBlob, zipName);
+}
+
+function uniqueZipEntryName(name: string, usedNames: Set<string>): string {
+    if (!usedNames.has(name)) {
+        usedNames.add(name);
+        return name;
+    }
+
+    const dot = name.lastIndexOf(".");
+    const base = dot > 0 ? name.slice(0, dot) : name;
+    const extension = dot > 0 ? name.slice(dot) : "";
+
+    let counter = 2;
+    let candidate = `${base} (${counter})${extension}`;
+    while (usedNames.has(candidate)) {
+        counter += 1;
+        candidate = `${base} (${counter})${extension}`;
+    }
+
+    usedNames.add(candidate);
+    return candidate;
 }
