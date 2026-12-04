@@ -29,8 +29,10 @@ const CompressImage = lazy(() => import("./pages/tools/CompressImage"));
 const CropImage = lazy(() => import("./pages/tools/CropImage"));
 const WatermarkImage = lazy(() => import("./pages/tools/WatermarkImage"));
 const RemoveImageMetadata = lazy(() => import("./pages/tools/RemoveImageMetadata"));
+const Sketchpad = lazy(() => import("./pages/tools/Sketchpad"));
 const LuckyDraw = lazy(() => import("./pages/tools/LuckyDraw"));
 const PasswordGenerator = lazy(() => import("./pages/tools/PasswordGenerator"));
+const HashChecksum = lazy(() => import("./pages/tools/HashChecksum"));
 const PdfConvertImage = lazy(() => import("./pages/tools/PdfConvertImage"));
 const PdfOrganizer = lazy(() => import("./pages/tools/PdfOrganizer"));
 const PdfProtect = lazy(() => import("./pages/tools/PdfProtect"));
@@ -38,6 +40,7 @@ const QuickTrim = lazy(() => import("./pages/tools/QuickTrim"));
 const VideoCompress = lazy(() => import("./pages/tools/VideoCompress"));
 const VideoEditor = lazy(() => import("./pages/tools/VideoEditor"));
 const VideoToImages = lazy(() => import("./pages/tools/VideoToImages"));
+const VoiceRecorder = lazy(() => import("./pages/tools/VoiceRecorder"));
 const ScanQR = lazy(() => import("./pages/tools/ScanQR"));
 const CameraQR = lazy(() => import("./pages/tools/CameraQR"));
 const QRmaker = lazy(() => import("./pages/tools/QRmaker"));
@@ -45,6 +48,7 @@ const QRmaker = lazy(() => import("./pages/tools/QRmaker"));
 
 const PercentEncoding = lazy(() => import("./pages/tools/PercentEncoding"));
 const TextConvert = lazy(() => import("./pages/tools/TextConvert"));
+const TextDiff = lazy(() => import("./pages/tools/TextDiff"));
 
 const GenerateTypes = lazy(() => import("./pages/tools/GenerateTypes"));
 
@@ -90,12 +94,20 @@ export const mainRouteObj = [
                 element: <RemoveImageMetadata />,
             },
             {
+                path: "/sketchpad",
+                element: <Sketchpad />,
+            },
+            {
                 path: "/luckyDraw",
                 element: <LuckyDraw />,
             },
             {
                 path: "/passwordGenerator",
                 element: <PasswordGenerator />,
+            },
+            {
+                path: "/hashChecksum",
+                element: <HashChecksum />,
             },
             {
                 path: "/pdfConvertImages",
@@ -116,6 +128,10 @@ export const mainRouteObj = [
             {
                 path: "/audioExtractor",
                 element: <AudioExtractor />,
+            },
+            {
+                path: "/voiceRecorder",
+                element: <VoiceRecorder />,
             },
             {
                 path: "/videoTrim",
@@ -160,6 +176,10 @@ export const mainRouteObj = [
             {
                 path: "/textConvert",
                 element: <TextConvert />,
+            },
+            {
+                path: "/textDiff",
+                element: <TextDiff />,
             },
         ],
     },

@@ -38,10 +38,14 @@ URL: https://media-local-tools.vercel.app/
 - ✅ Crop, rotate, flip, and resize images
 - ✅ Image watermarking (text, batch)
 - ✅ EXIF / GPS metadata remover
+- ✅ Voice recorder with live waveform, trim, and local export
+- ✅ Sketchpad & image annotator (with privacy pixelate brush)
+- ✅ Text diff & compare (side-by-side, unified, `.diff` export)
+- ✅ File & text hash / checksum verifier (SHA, MD5, CRC32)
 - ⬜️ More images processing related utils
-- ⬜️ Voice related utils
-- ⬜️ Text related utils
-- ⬜️ Drawing related utils
+- ⬜️ More voice related utils
+- ⬜️ More text related utils
+- ⬜️ More drawing related utils
 
 ## 🏠 Self Hosting
 

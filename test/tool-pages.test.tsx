@@ -112,8 +112,10 @@ const toolPages: PageCase[] = [
     ["CropImage", () => import("../src/pages/tools/CropImage.tsx")],
     ["WatermarkImage", () => import("../src/pages/tools/WatermarkImage.tsx")],
     ["RemoveImageMetadata", () => import("../src/pages/tools/RemoveImageMetadata.tsx")],
+    ["Sketchpad", () => import("../src/pages/tools/Sketchpad.tsx")],
     ["LuckyDraw", () => import("../src/pages/tools/LuckyDraw.tsx")],
     ["PasswordGenerator", () => import("../src/pages/tools/PasswordGenerator.tsx")],
+    ["HashChecksum", () => import("../src/pages/tools/HashChecksum.tsx")],
     ["PdfConvertImage", () => import("../src/pages/tools/PdfConvertImage.tsx")],
     ["PdfOrganizer", () => import("../src/pages/tools/PdfOrganizer.tsx")],
     ["PdfProtect", () => import("../src/pages/tools/PdfProtect.tsx")],
@@ -121,7 +123,9 @@ const toolPages: PageCase[] = [
     ["QRmaker", () => import("../src/pages/tools/QRmaker.tsx")],
     ["ScanQR", () => import("../src/pages/tools/ScanQR.tsx")],
     ["TextConvert", () => import("../src/pages/tools/TextConvert.tsx")],
+    ["TextDiff", () => import("../src/pages/tools/TextDiff.tsx")],
     ["VideoEditor", () => import("../src/pages/tools/VideoEditor.tsx")],
+    ["VoiceRecorder", () => import("../src/pages/tools/VoiceRecorder.tsx")],
 ];
 
 for (const [name, loader] of toolPages) {

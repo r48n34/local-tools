@@ -158,13 +158,16 @@ export default defineConfig(({ command }) => {
             "/imageCrop",
             "/imageWatermark",
             "/imageMetadata",
+            "/sketchpad",
             "/luckyDraw",
             "/passwordGenerator",
+            "/hashChecksum",
             "/pdfConvertImages",
             "/pdfOrganizer",
             "/pdfProtect",
             "/videoEditor",
             "/audioExtractor",
+            "/voiceRecorder",
             "/videoTrim",
             "/gifMaker",
             "/videoToImages",
@@ -175,6 +178,7 @@ export default defineConfig(({ command }) => {
             "/types",
             "/percentEncoding",
             "/textConvert",
+            "/textDiff",
         ];
 
         return {

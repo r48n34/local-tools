@@ -1,0 +1,68 @@
+.wrapper {
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-md);
+    overflow-x: auto;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.lineNum {
+    width: 48px;
+    min-width: 48px;
+    padding: 2px 8px;
+    text-align: right;
+    user-select: none;
+    color: var(--mantine-color-dimmed);
+    border-right: 1px solid var(--mantine-color-default-border);
+    vertical-align: top;
+}
+
+.prefix {
+    width: 22px;
+    min-width: 22px;
+    padding: 2px 4px;
+    text-align: center;
+    user-select: none;
+    color: var(--mantine-color-dimmed);
+    vertical-align: top;
+}
+
+.codeCell {
+    padding: 2px 10px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    vertical-align: top;
+}
+
+.splitDivider {
+    border-right: 1px solid var(--mantine-color-default-border);
+}
+
+.insert {
+    background-color: rgba(64, 192, 87, 0.14);
+}
+
+.delete {
+    background-color: rgba(250, 82, 82, 0.14);
+}
+
+.empty {
+    background-color: var(--mantine-color-default-hover);
+}
+
+.inlineInsert {
+    background-color: rgba(64, 192, 87, 0.36);
+    border-radius: 2px;
+}
+
+.inlineDelete {
+    background-color: rgba(250, 82, 82, 0.36);
+    border-radius: 2px;
+}
