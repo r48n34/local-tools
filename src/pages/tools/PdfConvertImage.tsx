@@ -3,7 +3,7 @@ import { Box, Text, Container, Button, Group } from "@mantine/core";
 import { useMemo, useState } from "react";
 
 import { FileWithPath } from "@mantine/dropzone";
-import DropZoneComp from "../../components/tools/ImageConvert/DropZoneComp";
+import DropZoneComp from "../../components/tools/image/DropZoneComp";
 import DisplayCarouselPdfToImg from "../../components/tools/PdfConvertImage/DisplayCarouselPdfToImg";
 import { IconFileAnalytics, IconTrash } from "@tabler/icons-react";
 

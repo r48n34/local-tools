@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import {
     ActionIcon,
     Alert,
+    Anchor,
     Box,
     Button,
     Card,
@@ -313,6 +314,12 @@ function ScanQR() {
                                 <Text size="sm">
                                     Decoded on this device. No upload, no account, works offline.
                                 </Text>
+                            </Group>
+
+                            <Group justify="center" mt="xs">
+                                <Anchor href="/cameraQR" size="sm">
+                                    Or scan a code live with your camera
+                                </Anchor>
                             </Group>
                         </Stack>
                     ) : (

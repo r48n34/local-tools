@@ -25,6 +25,10 @@ const GifMaker = lazy(() => import("./pages/tools/GifMaker"));
 const ImageConvert = lazy(() => import("./pages/tools/ImageConvert"));
 const ImageConvertPDF = lazy(() => import("./pages/tools/ImageConvertPDF"));
 const ImageToText = lazy(() => import("./pages/tools/ImageToText"));
+const CompressImage = lazy(() => import("./pages/tools/CompressImage"));
+const CropImage = lazy(() => import("./pages/tools/CropImage"));
+const WatermarkImage = lazy(() => import("./pages/tools/WatermarkImage"));
+const RemoveImageMetadata = lazy(() => import("./pages/tools/RemoveImageMetadata"));
 const LuckyDraw = lazy(() => import("./pages/tools/LuckyDraw"));
 const PasswordGenerator = lazy(() => import("./pages/tools/PasswordGenerator"));
 const PdfConvertImage = lazy(() => import("./pages/tools/PdfConvertImage"));
@@ -35,6 +39,7 @@ const VideoCompress = lazy(() => import("./pages/tools/VideoCompress"));
 const VideoEditor = lazy(() => import("./pages/tools/VideoEditor"));
 const VideoToImages = lazy(() => import("./pages/tools/VideoToImages"));
 const ScanQR = lazy(() => import("./pages/tools/ScanQR"));
+const CameraQR = lazy(() => import("./pages/tools/CameraQR"));
 const QRmaker = lazy(() => import("./pages/tools/QRmaker"));
 // const ScanDocs = lazy(() => import("./pages/tools/ScanDocs"));
 
@@ -67,6 +72,22 @@ export const mainRouteObj = [
             {
                 path: "/imageToText",
                 element: <ImageToText />,
+            },
+            {
+                path: "/imageCompress",
+                element: <CompressImage />,
+            },
+            {
+                path: "/imageCrop",
+                element: <CropImage />,
+            },
+            {
+                path: "/imageWatermark",
+                element: <WatermarkImage />,
+            },
+            {
+                path: "/imageMetadata",
+                element: <RemoveImageMetadata />,
             },
             {
                 path: "/luckyDraw",
@@ -115,6 +136,10 @@ export const mainRouteObj = [
             {
                 path: "/scanQR",
                 element: <ScanQR />,
+            },
+            {
+                path: "/cameraQR",
+                element: <CameraQR />,
             },
             // {
             //     path: "/scanDocs",

@@ -14,11 +14,10 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { IconTools } from "@tabler/icons-react";
 import SpotLightSearch from "./SpotLightSearch";
 import { categoryList } from "../../data/routeData";
+import { groupByCategory } from "../../data/toolGroups";
 import ToggleThemeBtn from "./ToggleThemeBtn";
 import FooterComp from "./FooterComp";
 import ShareQRBtn from "./ShareQRBtn";
-
-import { groupBy, prop } from "remeda";
 
 function Layout() {
     const navigate = useNavigate();
@@ -70,14 +69,16 @@ function Layout() {
                 </AppShell.Section>
 
                 <AppShell.Section grow my="md" component={ScrollArea} scrollbarSize={2}>
-                    {Object.entries(groupBy(categoryList, prop("categories"))).map((category) => (
-                        <Box key={category[0]} mb={24}>
-                            <Text fz={14} fw={300}>
-                                {category[0]}
-                            </Text>
-                            {category[1]
-                                .filter((v) => v.displayAtNav)
-                                .map((v) => {
+                    {groupByCategory(categoryList).map((group) => {
+                        const navTools = group.tools.filter((v) => v.displayAtNav);
+                        if (navTools.length === 0) return null;
+
+                        return (
+                            <Box key={group.name} mb={24}>
+                                <Text fz={14} fw={300}>
+                                    {group.name}
+                                </Text>
+                                {navTools.map((v) => {
                                     const Icon = <v.icon size={20} />;
 
                                     return (
@@ -92,8 +93,9 @@ function Layout() {
                                         />
                                     );
                                 })}
-                        </Box>
-                    ))}
+                            </Box>
+                        );
+                    })}
 
                     {/* {
                         categoryList.filter(v => v.displayAtNav).map((v) => (

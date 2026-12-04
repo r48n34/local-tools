@@ -103,10 +103,15 @@ type PageCase = [name: string, loader: () => Promise<{ default: ComponentType }>
 
 const toolPages: PageCase[] = [
     ["AudioExtractor", () => import("../src/pages/tools/AudioExtractor.tsx")],
+    ["CameraQR", () => import("../src/pages/tools/CameraQR.tsx")],
     ["GenerateTypes", () => import("../src/pages/tools/GenerateTypes.tsx")],
     ["ImageConvert", () => import("../src/pages/tools/ImageConvert.tsx")],
     ["ImageConvertPDF", () => import("../src/pages/tools/ImageConvertPDF.tsx")],
     ["ImageToText", () => import("../src/pages/tools/ImageToText.tsx")],
+    ["CompressImage", () => import("../src/pages/tools/CompressImage.tsx")],
+    ["CropImage", () => import("../src/pages/tools/CropImage.tsx")],
+    ["WatermarkImage", () => import("../src/pages/tools/WatermarkImage.tsx")],
+    ["RemoveImageMetadata", () => import("../src/pages/tools/RemoveImageMetadata.tsx")],
     ["LuckyDraw", () => import("../src/pages/tools/LuckyDraw.tsx")],
     ["PasswordGenerator", () => import("../src/pages/tools/PasswordGenerator.tsx")],
     ["PdfConvertImage", () => import("../src/pages/tools/PdfConvertImage.tsx")],

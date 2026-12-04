@@ -1,6 +1,8 @@
 import {
+    IconCamera,
     IconFileAnalytics,
     IconImageInPicture,
+    IconCrop,
     IconPdf,
     IconScan,
     IconQrcode,
@@ -14,13 +16,31 @@ import {
     IconMusic,
     IconKey,
     IconShieldLock,
+    IconShieldCheck,
     IconArrowsMinimize,
+    IconArrowsDiagonalMinimize2,
     IconGif,
     IconPhotoDown,
+    IconPhotoEdit,
     IconScissors,
 } from "@tabler/icons-react";
+import type { TablerIcon } from "@tabler/icons-react";
 
-export const categoryList = [
+import type { CategoryName } from "./toolGroups";
+
+export type ToolEntry = {
+    labels: string;
+    link: string;
+    desc: string;
+    icon: TablerIcon;
+    categories: CategoryName;
+    tags: string[];
+    displayAtHome: boolean;
+    avaiableAtHome: boolean;
+    displayAtNav: boolean;
+};
+
+export const categoryList: ToolEntry[] = [
     {
         labels: "Password Generator",
         link: "passwordGenerator",
@@ -48,19 +68,8 @@ export const categoryList = [
         link: "imageConvert",
         desc: "Convert any images to other format",
         icon: IconImageInPicture,
-        categories: "Media",
+        categories: "Images",
         tags: ["Image"],
-        displayAtHome: true,
-        avaiableAtHome: true,
-        displayAtNav: true,
-    },
-    {
-        labels: "Image To PDF",
-        link: "imageConvertPDF",
-        desc: "Convert images to PDF file",
-        icon: IconPdf,
-        categories: "Media",
-        tags: ["Image", "PDF"],
         displayAtHome: true,
         avaiableAtHome: true,
         displayAtNav: true,
@@ -70,8 +79,63 @@ export const categoryList = [
         link: "imageToText",
         desc: "Extract text from images locally",
         icon: IconTextScan2,
-        categories: "Media",
+        categories: "Images",
         tags: ["Image", "Text", "OCR"],
+        displayAtHome: true,
+        avaiableAtHome: true,
+        displayAtNav: true,
+    },
+    {
+        labels: "Compress Image",
+        link: "imageCompress",
+        desc: "Shrink images to a target size in your browser",
+        icon: IconArrowsDiagonalMinimize2,
+        categories: "Images",
+        tags: ["Image", "Compress", "Optimize"],
+        displayAtHome: true,
+        avaiableAtHome: true,
+        displayAtNav: true,
+    },
+    {
+        labels: "Crop & Rotate Image",
+        link: "imageCrop",
+        desc: "Crop, rotate, flip, and resize photos",
+        icon: IconCrop,
+        categories: "Images",
+        tags: ["Image", "Crop", "Rotate"],
+        displayAtHome: true,
+        avaiableAtHome: true,
+        displayAtNav: true,
+    },
+    {
+        labels: "Watermark Images",
+        link: "imageWatermark",
+        desc: "Add text watermarks to photos locally",
+        icon: IconPhotoEdit,
+        categories: "Images",
+        tags: ["Image", "Watermark"],
+        displayAtHome: true,
+        avaiableAtHome: true,
+        displayAtNav: true,
+    },
+    {
+        labels: "Remove Image Metadata",
+        link: "imageMetadata",
+        desc: "Strip EXIF, GPS, and hidden metadata locally",
+        icon: IconShieldCheck,
+        categories: "Images",
+        tags: ["Image", "Metadata", "Privacy", "EXIF"],
+        displayAtHome: true,
+        avaiableAtHome: true,
+        displayAtNav: true,
+    },
+    {
+        labels: "Image To PDF",
+        link: "imageConvertPDF",
+        desc: "Convert images to PDF file",
+        icon: IconPdf,
+        categories: "PDF",
+        tags: ["Image", "PDF"],
         displayAtHome: true,
         avaiableAtHome: true,
         displayAtNav: true,
@@ -81,7 +145,7 @@ export const categoryList = [
         link: "pdfConvertImages",
         desc: "Convert PDF file to images",
         icon: IconFileAnalytics,
-        categories: "Media",
+        categories: "PDF",
         tags: ["PDF", "Image"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -92,7 +156,7 @@ export const categoryList = [
         link: "pdfOrganizer",
         desc: "Merge, split, rotate, and reorder PDF pages",
         icon: IconFiles,
-        categories: "Media",
+        categories: "PDF",
         tags: ["PDF"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -103,7 +167,7 @@ export const categoryList = [
         link: "pdfProtect",
         desc: "Add an AES-256 password to a PDF locally",
         icon: IconShieldLock,
-        categories: "Media",
+        categories: "PDF",
         tags: ["PDF", "Password", "Security"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -114,7 +178,7 @@ export const categoryList = [
         link: "videoEditor",
         desc: "Trim and combine video clips locally",
         icon: IconMovie,
-        categories: "Media",
+        categories: "Video & Audio",
         tags: ["Video"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -125,7 +189,7 @@ export const categoryList = [
         link: "audioExtractor",
         desc: "Extract MP3 and other audio from videos locally",
         icon: IconMusic,
-        categories: "Media",
+        categories: "Video & Audio",
         tags: ["Video", "Audio", "MP3"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -136,7 +200,7 @@ export const categoryList = [
         link: "videoTrim",
         desc: "Cut a video in seconds without re-encoding",
         icon: IconScissors,
-        categories: "Media",
+        categories: "Video & Audio",
         tags: ["Video", "Trim"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -147,7 +211,7 @@ export const categoryList = [
         link: "gifMaker",
         desc: "Turn a video clip into a GIF or animated WebP",
         icon: IconGif,
-        categories: "Media",
+        categories: "Video & Audio",
         tags: ["Video", "GIF"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -158,7 +222,7 @@ export const categoryList = [
         link: "videoToImages",
         desc: "Grab frames or a contact sheet from a video",
         icon: IconPhotoDown,
-        categories: "Media",
+        categories: "Video & Audio",
         tags: ["Video", "Image"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -169,7 +233,7 @@ export const categoryList = [
         link: "videoCompress",
         desc: "Shrink or convert a video to MP4, MKV, or WebM",
         icon: IconArrowsMinimize,
-        categories: "Media",
+        categories: "Video & Audio",
         tags: ["Video", "Compress"],
         displayAtHome: true,
         avaiableAtHome: true,
@@ -180,7 +244,7 @@ export const categoryList = [
     //     link: "scanDocs",
     //     desc: "Extract document image",
     //     icon: IconFileSpreadsheet,
-    //     categories: "Media",
+    //     categories: "Images",
     //     tags: ["Document", "Image"],
     //     displayAtHome: true,
     //     avaiableAtHome: true,
@@ -193,6 +257,17 @@ export const categoryList = [
         icon: IconQrcode,
         categories: "QR",
         tags: ["QR", "Image"],
+        displayAtHome: true,
+        avaiableAtHome: true,
+        displayAtNav: true,
+    },
+    {
+        labels: "Camera QR scanner",
+        link: "cameraQR",
+        desc: "Scan QR codes live with your camera",
+        icon: IconCamera,
+        categories: "QR",
+        tags: ["QR", "Camera", "Scanner"],
         displayAtHome: true,
         avaiableAtHome: true,
         displayAtNav: true,
@@ -243,4 +318,4 @@ export const categoryList = [
     },
 ];
 
-export type Category = (typeof categoryList)[number];
+export type Category = ToolEntry;

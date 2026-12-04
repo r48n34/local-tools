@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import type { MediaContainer, MediaInfo } from "../src/types/media.ts";
+import { test } from "vitest";
+import type { MediaInfo } from "../src/types/media.ts";
 import { canCopyToContainer, describeFfmpegFailure, parseMediaInfo } from "../src/utils/mediaProbe.ts";
 
 const MP4_LOG = [
@@ -180,11 +180,11 @@ test("allows copying only when container codecs are compatible", () => {
 
 test("accepts every container for MKV and ignores audio for silent videos", () => {
     const silent = info({ audio: null });
-    const containers: MediaContainer[] = ["mp4", "mov", "mkv", "webm"];
 
-    for (const container of containers) {
-        assert.equal(canCopyToContainer({ ...silent, video: { ...silent.video!, codec: "h264" } }, "mkv").ok, true);
-    }
+    assert.equal(
+        canCopyToContainer({ ...silent, video: { ...silent.video!, codec: "h264" } }, "mkv").ok,
+        true,
+    );
     assert.equal(canCopyToContainer(silent, "mp4").ok, true);
     assert.equal(canCopyToContainer(silent, "webm").ok, false);
 });

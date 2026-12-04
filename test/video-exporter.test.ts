@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vitest";
-import type { VideoClip, VideoExportPhase, VideoExportSettings } from "../src/types/videoEditor.ts";
+import type {
+    VideoClip,
+    VideoExportPhase,
+    VideoExportProgress,
+    VideoExportSettings,
+} from "../src/types/videoEditor.ts";
 import { buildVideoExportCommand } from "../src/utils/videoEditorUtils.ts";
 import { exportVideo } from "../src/utils/videoExporter.ts";
 
@@ -161,10 +166,15 @@ test("probes clips, encodes the timeline, and returns an MP4 blob", async () => 
     assert.ok(blob instanceof Blob);
     assert.equal(blob.type, "video/mp4");
     assert.equal(blob.size, 4);
-    assert.deepEqual(phases, ["loading", "preparing", "encoding"]);
+    assert.deepEqual(phases, ["loading", "preparing", "encoding", "finishing"]);
 
     const instance = onlyInstance();
     assert.equal(instance.load.mock.calls[0][1].signal, controller.signal);
+    assert.deepEqual(
+        instance.on.mock.calls,
+        [],
+        "no progress listener is attached without a progress callback",
+    );
 
     const mountArgs = instance.mount.mock.calls[0];
     assert.equal(mountArgs[0], "WORKERFS");
@@ -223,6 +233,61 @@ test("probes clips, encodes the timeline, and returns an MP4 blob", async () => 
         1,
         "the abort listener is removed after a successful export",
     );
+});
+
+test("reports clip preparation, encoder progress, and completion", async () => {
+    ffmpegMock.config.ffprobe = vi.fn(async () => 1);
+    ffmpegMock.config.exec = vi.fn(async () => {
+        const [instance] = ffmpegMock.instances;
+        // ffmpeg.wasm: 2.5 s of a 5 s timeline, then a fallback event with no time.
+        instance?.events.get("progress")?.({ progress: 0, time: 2_500_000 });
+        instance?.events.get("progress")?.({ progress: 0.2, time: 0 });
+        return 0;
+    });
+
+    const reports: VideoExportProgress[] = [];
+    const { onPhase } = createPhaseRecorder();
+
+    await exportVideo(
+        [
+            createClip({ duration: 6, trimStart: 1, trimEnd: 4 }),
+            createClip({ id: "clip-1", duration: 2, trimStart: 0, trimEnd: 2 }),
+        ],
+        settings,
+        onPhase,
+        new AbortController().signal,
+        (progress) => reports.push(progress),
+    );
+
+    const instance = onlyInstance();
+    assert.deepEqual(
+        instance.on.mock.calls.map(([event]: [string, AnyFunction]) => event),
+        ["progress"],
+    );
+    assert.deepEqual(
+        instance.off.mock.calls.map(([event]: [string, AnyFunction]) => event),
+        ["progress"],
+        "the progress listener is removed once encoding ends",
+    );
+
+    assert.deepEqual(reports[0], { ratio: 0, preparedClips: 0, totalClips: 2 });
+    assert.ok(
+        reports.some((report) => report.preparedClips === 1 && report.totalClips === 2),
+        "each probed clip advances the preparation counter",
+    );
+    assert.ok(
+        reports.some((report) => report.preparedClips === 2 && report.ratio === 0),
+        "encoding starts from a clean ratio",
+    );
+    assert.ok(
+        reports.some((report) => Math.abs(report.ratio - 0.5) < 1e-6),
+        "encoder time is measured against the trimmed timeline",
+    );
+    assert.ok(
+        reports.some((report) => Math.abs(report.ratio - 0.2) < 1e-6),
+        "the encoder ratio is the fallback when no time is reported",
+    );
+    assert.deepEqual(reports.at(-1), { ratio: 1, preparedClips: 2, totalClips: 2 });
 });
 
 test("probes every clip and generates silence when a probe finds no audio", async () => {

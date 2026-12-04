@@ -2,6 +2,7 @@ import type {
     VideoClip,
     VideoExportClip,
     VideoExportPhase,
+    VideoExportProgress,
     VideoExportSettings,
 } from "../types/videoEditor.ts";
 import { buildVideoExportCommand } from "./videoEditorUtils.ts";
@@ -18,27 +19,45 @@ function abortError() {
     return new DOMException("Video export was cancelled", "AbortError");
 }
 
+function clamp01(value: number) {
+    if (!Number.isFinite(value)) {
+        return 0;
+    }
+    return Math.min(1, Math.max(0, value));
+}
+
+function timelineDuration(clips: VideoClip[]) {
+    return clips.reduce((total, clip) => total + Math.max(0, clip.trimEnd - clip.trimStart), 0);
+}
+
 export async function exportVideo(
     clips: VideoClip[],
     settings: VideoExportSettings,
     onPhase: (phase: VideoExportPhase) => void,
     signal: AbortSignal,
+    onProgress?: (progress: VideoExportProgress) => void,
 ) {
     const { FFmpeg, FFFSType } = await import("@ffmpeg/ffmpeg");
     const ffmpeg = new FFmpeg();
     let mounted = false;
     const outputPath = "/output.mp4";
+    const totalClips = clips.length;
+    const duration = timelineDuration(clips);
+    const report = (ratio: number, preparedClips: number) =>
+        onProgress?.({ ratio: clamp01(ratio), preparedClips, totalClips });
     const handleAbort = () => ffmpeg.terminate();
     signal.addEventListener("abort", handleAbort, { once: true });
 
     try {
         onPhase("loading");
+        report(0, 0);
         await ffmpeg.load({ coreURL: CORE_URL, wasmURL: WASM_URL }, { signal });
         if (signal.aborted) {
             throw abortError();
         }
 
         onPhase("preparing");
+        report(0, 0);
         await ffmpeg.createDir("/input");
         const mountedFiles = clips.map(
             (clip, index) =>
@@ -85,14 +104,34 @@ export async function exportVideo(
                 muted: clip.muted,
                 hasAudio,
             });
+            report((index + 1) / totalClips, index + 1);
         }
 
         onPhase("encoding");
-        const exitCode = await ffmpeg.exec(
-            buildVideoExportCommand(exportClips, settings, outputPath),
-            -1,
-            { signal },
-        );
+        report(0, totalClips);
+        let handleProgress: ((event: { progress: number; time: number }) => void) | null = null;
+        if (onProgress && duration > 0) {
+            handleProgress = (event) => {
+                // ffmpeg.wasm reports the encoded timeline in microseconds.
+                const ratio = event.time > 0 ? event.time / 1_000_000 / duration : event.progress;
+                report(ratio, totalClips);
+            };
+            ffmpeg.on("progress", handleProgress);
+        }
+
+        let exitCode: number;
+        try {
+            exitCode = await ffmpeg.exec(
+                buildVideoExportCommand(exportClips, settings, outputPath),
+                -1,
+                { signal },
+            );
+        } finally {
+            if (handleProgress) {
+                ffmpeg.off("progress", handleProgress);
+            }
+        }
+
         if (signal.aborted) {
             throw abortError();
         }
@@ -100,6 +139,8 @@ export async function exportVideo(
             throw new Error("FFmpeg could not export this timeline");
         }
 
+        onPhase("finishing");
+        report(1, totalClips);
         const data = await ffmpeg.readFile(outputPath);
         if (typeof data === "string") {
             throw new Error("FFmpeg returned an invalid video file");

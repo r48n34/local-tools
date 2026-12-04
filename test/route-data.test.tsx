@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { categoryList } from "../src/data/routeData.tsx";
+import { categoryOrder, groupByCategory } from "../src/data/toolGroups.ts";
 import { mainRouteObj } from "../src/App.tsx";
 
 function flattenPaths(routes: Array<Record<string, unknown>>): string[] {
@@ -32,6 +33,51 @@ test("tool links and labels are unique", () => {
 
     assert.equal(new Set(links).size, links.length, "duplicate tool link");
     assert.equal(new Set(labels).size, labels.length, "duplicate tool label");
+});
+
+test("every tool uses a declared group", () => {
+    const declared = new Set<string>(categoryOrder);
+
+    for (const entry of categoryList) {
+        assert.ok(
+            declared.has(entry.categories),
+            `unknown group "${entry.categories}" on ${entry.link}`,
+        );
+    }
+});
+
+test("groups follow the declared order and cover every tool once", () => {
+    const groups = groupByCategory(categoryList);
+    const populated = categoryOrder.filter((name) =>
+        categoryList.some((entry) => entry.categories === name),
+    );
+
+    assert.deepEqual(
+        groups.map((group) => group.name),
+        [...populated],
+        "groups must be rendered in categoryOrder",
+    );
+    assert.deepEqual(
+        groups.flatMap((group) => group.tools.map((tool) => tool.link)),
+        populated.flatMap((name) =>
+            categoryList.filter((entry) => entry.categories === name).map((entry) => entry.link),
+        ),
+        "grouping must preserve tool order within the declared order",
+    );
+    assert.equal(groups.flatMap((group) => group.tools).length, categoryList.length);
+});
+
+test("video and audio tools share a single group", () => {
+    const mediaTools = categoryList.filter((entry) =>
+        entry.tags.some((tag) => tag === "Video" || tag === "Audio" || tag === "MP3"),
+    );
+
+    assert.ok(mediaTools.length > 1, "expected several video/audio tools");
+    assert.deepEqual(
+        [...new Set(mediaTools.map((entry) => entry.categories))],
+        ["Video & Audio"],
+        "video and audio tools must not be split across groups",
+    );
 });
 
 test("every tool is registered as a router path", () => {

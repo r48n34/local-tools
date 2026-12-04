@@ -31,4 +31,13 @@ export interface VideoExportSettings {
     label: string;
 }
 
-export type VideoExportPhase = "loading" | "preparing" | "encoding";
+export type VideoExportPhase = "loading" | "preparing" | "encoding" | "finishing";
+
+export interface VideoExportProgress {
+    /** How far the current export has come, from 0 to 1. */
+    ratio: number;
+    /** Clips already probed while the export is preparing. */
+    preparedClips: number;
+    /** Clips in the timeline at the moment the export started. */
+    totalClips: number;
+}

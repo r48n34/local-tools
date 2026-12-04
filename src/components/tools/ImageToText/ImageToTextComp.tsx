@@ -27,7 +27,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import CopyBtn from "../../common/CopyBtn";
-import DropZoneComp from "../ImageConvert/DropZoneComp";
+import DropZoneComp from "../image/DropZoneComp";
 import { downloadBlob } from "../../../utils/downloadFile";
 import {
     formatCombinedOcrText,

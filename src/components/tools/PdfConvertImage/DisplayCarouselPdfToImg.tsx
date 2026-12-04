@@ -12,7 +12,7 @@ import { IconDownload, IconTrash } from "@tabler/icons-react";
 import toast from "react-hot-toast";
 import { toDownloadFileZip } from "../../../utils/downloadFile";
 import type { ZipFileEntry } from "../../../types/imageConvert";
-import ProgressBar from "../ImageConvert/ProgressBar";
+import ProgressBar from "../image/ProgressBar";
 
 interface DisplayCarouselProps {
     fileList: File[];

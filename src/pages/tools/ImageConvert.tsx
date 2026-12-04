@@ -29,19 +29,19 @@ import {
 
 import toast from "react-hot-toast";
 import { FileWithPath } from "@mantine/dropzone";
-import DropZoneComp from "../../components/tools/ImageConvert/DropZoneComp";
-import DisplayCarousel from "../../components/tools/ImageConvert/DisplayCarousel";
-import ProgressBar from "../../components/tools/ImageConvert/ProgressBar";
+import DropZoneComp from "../../components/tools/image/DropZoneComp";
+import DisplayCarousel from "../../components/tools/image/DisplayCarousel";
+import ProgressBar from "../../components/tools/image/ProgressBar";
 import { downloadBlob, toDownloadFileZip } from "../../utils/downloadFile";
 import {
-    convertImages,
     createImagePreview,
     createTaskPool,
     formatFileSize,
     formatSupportsQuality,
     toErrorMessage,
-} from "../../utils/imageConvert";
-import type { TaskPool } from "../../utils/imageConvert";
+} from "../../utils/imageCore";
+import { convertImages } from "../../utils/imageConvert";
+import type { TaskPool } from "../../utils/imageCore";
 import type {
     ConvertedImageOutput,
     ImageConvertFailure,

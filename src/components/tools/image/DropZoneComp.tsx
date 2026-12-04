@@ -3,15 +3,31 @@ import { IconUpload, IconPhoto, IconX } from "@tabler/icons-react";
 import { Dropzone, FileWithPath, FileRejection } from "@mantine/dropzone";
 import toast from "react-hot-toast";
 
-const MAX_FILE_SIZE = 500 * 1024 ** 2;
+const DEFAULT_MAX_FILE_SIZE = 500 * 1024 ** 2;
+const DEFAULT_ACCEPTED_LABEL = "png, jpeg, bmp, tiff, gif, webp";
 
 type DropZoneCompProps = {
     setFilesCb: (files: FileWithPath[]) => void; // Set the uploaded files to external CB functions
     acceptedTypesList: string[]; // e.g. ["image/png", "image/jpeg", "image/bmp"]
     disabled?: boolean;
+    /** Human readable accept list used by the panel and rejection toasts */
+    acceptedLabel?: string;
+    /** Optional line under the accept list */
+    hint?: string;
+    maxSize?: number;
 };
 
-function DropZoneComp({ setFilesCb, acceptedTypesList, disabled, ...props }: DropZoneCompProps) {
+function DropZoneComp({
+    setFilesCb,
+    acceptedTypesList,
+    disabled,
+    acceptedLabel = DEFAULT_ACCEPTED_LABEL,
+    hint,
+    maxSize = DEFAULT_MAX_FILE_SIZE,
+    ...props
+}: DropZoneCompProps) {
+    const maxSizeLabel = `${Math.round(maxSize / 1024 ** 2)} MB`;
+
     return (
         <Dropzone
             onDrop={(files) => {
@@ -20,11 +36,9 @@ function DropZoneComp({ setFilesCb, acceptedTypesList, disabled, ...props }: Dro
             }}
             onReject={(rejections: FileRejection[]) => {
                 const message = rejections[0]?.errors?.[0]?.message;
-                toast.error(
-                    message ?? "Some files were rejected. Use png, jpeg, bmp, tiff, gif or webp.",
-                );
+                toast.error(message ?? `Some files were rejected. Use ${acceptedLabel}.`);
             }}
-            maxSize={MAX_FILE_SIZE}
+            maxSize={maxSize}
             accept={acceptedTypesList}
             disabled={disabled}
             loading={disabled}
@@ -67,10 +81,10 @@ function DropZoneComp({ setFilesCb, acceptedTypesList, disabled, ...props }: Dro
                         Drag images here or click to select files
                     </Text>
                     <Text size="md" c="dimmed" inline mt={7}>
-                        Accepted: png, jpeg, bmp, tiff, gif, webp
+                        Accepted: {acceptedLabel}
                     </Text>
                     <Text size="sm" c="dimmed" inline mt={12}>
-                        Attach as many images as you like, up to 500 MB each
+                        {hint ?? `Attach as many images as you like, up to ${maxSizeLabel} each`}
                     </Text>
                 </div>
             </Group>

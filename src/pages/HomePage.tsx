@@ -5,15 +5,18 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 import { Helmet } from "react-helmet-async";
 
 import { categoryList } from "../data/routeData";
+import { groupByCategory } from "../data/toolGroups";
+import type { CategoryName } from "../data/toolGroups";
 import classes from "./HomePage.module.css";
 
+type HomeTab = "All" | CategoryName;
+
 const homeTools = categoryList.filter((v) => v.displayAtHome);
-const categories = Array.from(new Set(homeTools.map((v) => v.categories)));
-const tabs = ["All", ...categories];
+const tabs: HomeTab[] = ["All", ...groupByCategory(homeTools).map((group) => group.name)];
 
 function HomePage() {
     const navigate = useNavigate();
-    const [activeCategory, setActiveCategory] = useState("All");
+    const [activeCategory, setActiveCategory] = useState<HomeTab>("All");
 
     const tools =
         activeCategory === "All"

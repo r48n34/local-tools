@@ -39,7 +39,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import toast from "react-hot-toast";
 import SortableVideoClip from "../../components/tools/VideoEditor/SortableVideoClip";
-import type { VideoClip, VideoExportPhase, VideoExportSettings } from "../../types/videoEditor";
+import VideoExportOverlay from "../../components/tools/VideoEditor/VideoExportOverlay";
+import type {
+    VideoClip,
+    VideoExportPhase,
+    VideoExportProgress,
+    VideoExportSettings,
+} from "../../types/videoEditor";
 import { downloadBlob } from "../../utils/downloadFile";
 import { createVideoClip, disposeVideoClip } from "../../utils/videoEditorUtils";
 import { exportVideo } from "../../utils/videoExporter";
@@ -63,6 +69,7 @@ function VideoEditor() {
     const [previewingTimeline, setPreviewingTimeline] = useState(false);
     const [importing, setImporting] = useState(false);
     const [exportPhase, setExportPhase] = useState<VideoExportPhase | null>(null);
+    const [exportProgress, setExportProgress] = useState<VideoExportProgress | null>(null);
     const [outputPreset, setOutputPreset] = useState(OUTPUT_PRESETS[0]);
     const videoRef = useRef<HTMLVideoElement>(null);
     const clipsRef = useRef(clips);
@@ -203,9 +210,18 @@ function VideoEditor() {
 
         const controller = new AbortController();
         abortControllerRef.current = controller;
+        // Silence the preview: the encoder needs the CPU and the tab may look idle behind the overlay.
+        videoRef.current?.pause();
         setPreviewingTimeline(false);
+        setExportProgress({ ratio: 0, preparedClips: 0, totalClips: clips.length });
         try {
-            const blob = await exportVideo(clips, outputPreset, setExportPhase, controller.signal);
+            const blob = await exportVideo(
+                clips,
+                outputPreset,
+                setExportPhase,
+                controller.signal,
+                setExportProgress,
+            );
             downloadBlob(blob, "edited-video.mp4");
             toast.success("Your edited MP4 is ready.");
         } catch (error) {
@@ -217,15 +233,9 @@ function VideoEditor() {
         } finally {
             abortControllerRef.current = null;
             setExportPhase(null);
+            setExportProgress(null);
         }
     }
-
-    const phaseLabel =
-        exportPhase === "loading"
-            ? "Loading the local video engine…"
-            : exportPhase === "preparing"
-              ? "Preparing clips…"
-              : "Encoding MP4…";
 
     return (
         <>
@@ -384,9 +394,11 @@ function VideoEditor() {
                         </DndContext>
 
                         {exportPhase && (
-                            <Alert icon={<IconMovie />} color="blue">
-                                {phaseLabel} Keep this tab open until export finishes.
-                            </Alert>
+                            <VideoExportOverlay
+                                phase={exportPhase}
+                                progress={exportProgress}
+                                onCancel={() => abortControllerRef.current?.abort()}
+                            />
                         )}
 
                         <Group justify="space-between" mt="sm">

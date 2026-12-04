@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import type { MediaInfo } from "../src/types/media.ts";
 import type { CompressSettings } from "../src/types/videoCompress.ts";
 import {

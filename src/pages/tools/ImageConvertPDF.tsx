@@ -4,12 +4,12 @@ import { useState } from "react";
 import { IconDeviceMobileMessage, IconFileUpload, IconTrash } from "@tabler/icons-react";
 
 import { FileWithPath } from "@mantine/dropzone";
-import DropZoneComp from "../../components/tools/ImageConvert/DropZoneComp";
+import DropZoneComp from "../../components/tools/image/DropZoneComp";
 
 import { createPdfFromImages } from "../../utils/imagePdfUtils";
 import DisplayCarouselPdf from "../../components/tools/convertPDF/DisplayCarouselPdf";
 import toast from "react-hot-toast";
-import ProgressBar from "../../components/tools/ImageConvert/ProgressBar";
+import ProgressBar from "../../components/tools/image/ProgressBar";
 
 function ImageConvertPDF() {
     const [progressNumber, setProgressNumber] = useState<number>(-1);
