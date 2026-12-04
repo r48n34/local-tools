@@ -31,9 +31,9 @@ export function downloadBlob(blob: Blob, fileName: string): void {
 
 export function defaultZipName(prefix = "local-tools-images", date = new Date()): string {
     const pad = (value: number) => String(value).padStart(2, "0");
-    const stamp = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${
-        pad(date.getHours())
-    }${pad(date.getMinutes())}`;
+    const stamp = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(
+        date.getHours(),
+    )}${pad(date.getMinutes())}`;
     return `${prefix}-${stamp}.zip`;
 }
 

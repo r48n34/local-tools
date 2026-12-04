@@ -26,7 +26,7 @@ function GenerateTypes() {
 
             let str = result.join("\n");
             setFinalResult(str);
-        } catch  {
+        } catch {
             setFinalResult("//Invalid input object.");
         }
     }, [jsonValue]);

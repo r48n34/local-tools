@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import type { Row } from "read-excel-file/browser";
 import type {
     DrawResult,

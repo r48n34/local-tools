@@ -64,50 +64,38 @@ function Layout() {
             <AppShell.Navbar p="md">
                 <AppShell.Section>
                     <SpotLightSearch mb={16} hiddenFrom="sm" />
-                    {
-                        /* <Text fz={14} fw={300}>
+                    {/* <Text fz={14} fw={300}>
                         Tools
-                    </Text> */
-                    }
+                    </Text> */}
                 </AppShell.Section>
 
-                <AppShell.Section
-                    grow
-                    my="md"
-                    component={ScrollArea}
-                    scrollbarSize={2}
-                >
-                    {Object.entries(groupBy(categoryList, prop("categories")))
-                        .map((category) => (
-                            <Box key={category[0]} mb={24}>
-                                <Text fz={14} fw={300}>
-                                    {category[0]}
-                                </Text>
-                                {category[1]
-                                    .filter((v) => v.displayAtNav)
-                                    .map((v) => {
+                <AppShell.Section grow my="md" component={ScrollArea} scrollbarSize={2}>
+                    {Object.entries(groupBy(categoryList, prop("categories"))).map((category) => (
+                        <Box key={category[0]} mb={24}>
+                            <Text fz={14} fw={300}>
+                                {category[0]}
+                            </Text>
+                            {category[1]
+                                .filter((v) => v.displayAtNav)
+                                .map((v) => {
+                                    const Icon = <v.icon size={20} />;
 
-                                        const Icon = <v.icon size={20} />;
+                                    return (
+                                        <NavLink
+                                            key={v.link}
+                                            label={v.labels}
+                                            leftSection={Icon}
+                                            onClick={() => {
+                                                navigate(`/${v.link}`);
+                                                close();
+                                            }}
+                                        />
+                                    );
+                                })}
+                        </Box>
+                    ))}
 
-                                        return (
-                                            <NavLink
-                                                key={v.link}
-                                                label={v.labels}
-                                                leftSection={
-                                                    Icon
-                                                }
-                                                onClick={() => {
-                                                    navigate(`/${v.link}`);
-                                                    close();
-                                                }}
-                                            />
-                                        );
-                                    })}
-                            </Box>
-                        ))}
-
-                    {
-                        /* {
+                    {/* {
                         categoryList.filter(v => v.displayAtNav).map((v) => (
                             <NavLink
                                 key={v.link}
@@ -121,8 +109,7 @@ function Layout() {
                                 }}
                             />
                         ))
-                    } */
-                    }
+                    } */}
                 </AppShell.Section>
             </AppShell.Navbar>
 

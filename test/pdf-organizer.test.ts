@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import JSZip from "jszip";
 import { degrees, PDFDocument } from "pdf-lib";
 import type { PdfPageItem, PdfSource } from "../src/types/pdfOrganizer.ts";

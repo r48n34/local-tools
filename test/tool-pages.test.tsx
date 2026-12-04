@@ -1,0 +1,135 @@
+import type { ComponentType } from "react";
+import { afterEach, vi, test } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { HelmetProvider } from "react-helmet-async";
+import { MantineProvider } from "@mantine/core";
+import { MemoryRouter } from "react-router-dom";
+
+/**
+ * Tool pages are mostly UI: their heavy work only starts on user interaction.
+ * These smoke tests make sure every page module still loads and mounts without
+ * crashing (no missing imports, no invalid hook usage, no render-time browser
+ * API assumptions).
+ */
+
+function createFakeCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+    const data = new Uint8ClampedArray(4);
+    const state: Record<string, unknown> = {
+        canvas,
+        getImageData: (_x = 0, _y = 0, width = 1, height = 1) => ({
+            data: new Uint8ClampedArray(Math.max(1, width * height * 4)),
+            width,
+            height,
+        }),
+        putImageData: () => undefined,
+        createImageData: (width = 1, height = 1) => ({
+            data: new Uint8ClampedArray(Math.max(1, width * height * 4)),
+            width,
+            height,
+        }),
+        measureText: (text: string) => ({ width: text.length * 8 }),
+        createLinearGradient: () => ({ addColorStop: () => undefined }),
+        createRadialGradient: () => ({ addColorStop: () => undefined }),
+        createPattern: () => ({}),
+        getLineDash: () => [],
+        setLineDash: () => undefined,
+        save: () => undefined,
+        restore: () => undefined,
+        clearRect: () => undefined,
+        fillRect: () => undefined,
+        strokeRect: () => undefined,
+        drawImage: () => undefined,
+        fillText: () => undefined,
+        strokeText: () => undefined,
+        beginPath: () => undefined,
+        closePath: () => undefined,
+        moveTo: () => undefined,
+        lineTo: () => undefined,
+        arc: () => undefined,
+        fill: () => undefined,
+        stroke: () => undefined,
+        translate: () => undefined,
+        rotate: () => undefined,
+        scale: () => undefined,
+        setTransform: () => undefined,
+        resetTransform: () => undefined,
+        data,
+    };
+
+    return new Proxy(state, {
+        get(target, property) {
+            if (property in target) {
+                return target[property as string];
+            }
+            if (property === "then") {
+                return undefined;
+            }
+            return () => undefined;
+        },
+        set(target, property, value) {
+            target[property as string] = value;
+            return true;
+        },
+    }) as unknown as CanvasRenderingContext2D;
+}
+
+vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+    this: HTMLCanvasElement,
+    contextId: string,
+) {
+    if (contextId === "2d") {
+        return createFakeCanvasContext(this);
+    }
+    return null;
+} as typeof HTMLCanvasElement.prototype.getContext);
+
+afterEach(() => {
+    cleanup();
+});
+
+function renderPage(Page: ComponentType) {
+    return render(
+        <HelmetProvider>
+            <MantineProvider>
+                <MemoryRouter initialEntries={["/"]}>
+                    <Page />
+                </MemoryRouter>
+            </MantineProvider>
+        </HelmetProvider>,
+    );
+}
+
+type PageCase = [name: string, loader: () => Promise<{ default: ComponentType }>];
+
+const toolPages: PageCase[] = [
+    ["AudioExtractor", () => import("../src/pages/tools/AudioExtractor.tsx")],
+    ["GenerateTypes", () => import("../src/pages/tools/GenerateTypes.tsx")],
+    ["ImageConvert", () => import("../src/pages/tools/ImageConvert.tsx")],
+    ["ImageConvertPDF", () => import("../src/pages/tools/ImageConvertPDF.tsx")],
+    ["ImageToText", () => import("../src/pages/tools/ImageToText.tsx")],
+    ["LuckyDraw", () => import("../src/pages/tools/LuckyDraw.tsx")],
+    ["PasswordGenerator", () => import("../src/pages/tools/PasswordGenerator.tsx")],
+    ["PdfConvertImage", () => import("../src/pages/tools/PdfConvertImage.tsx")],
+    ["PdfOrganizer", () => import("../src/pages/tools/PdfOrganizer.tsx")],
+    ["PdfProtect", () => import("../src/pages/tools/PdfProtect.tsx")],
+    ["PercentEncoding", () => import("../src/pages/tools/PercentEncoding.tsx")],
+    ["QRmaker", () => import("../src/pages/tools/QRmaker.tsx")],
+    ["ScanQR", () => import("../src/pages/tools/ScanQR.tsx")],
+    ["TextConvert", () => import("../src/pages/tools/TextConvert.tsx")],
+    ["VideoEditor", () => import("../src/pages/tools/VideoEditor.tsx")],
+];
+
+for (const [name, loader] of toolPages) {
+    test(`${name} page mounts without crashing`, async () => {
+        const { default: Page } = await loader();
+        const { container } = renderPage(Page);
+
+        assertNonEmpty(container);
+    });
+}
+
+function assertNonEmpty(container: HTMLElement) {
+    if (!(container instanceof HTMLElement) || container.childElementCount === 0) {
+        throw new Error("page rendered no DOM");
+    }
+}

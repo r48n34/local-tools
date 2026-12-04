@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import {
     computeTargetSize,
     createTaskPool,
@@ -60,14 +60,14 @@ test("scales both sides when no explicit size is set", () => {
 });
 
 test("derives the height from the width while the aspect ratio is locked", () => {
-    assert.deepEqual(
-        computeTargetSize(4000, 3000, settings({ width: 1200, height: 500 })),
-        { width: 1200, height: 900 },
-    );
-    assert.deepEqual(
-        computeTargetSize(4000, 3000, settings({ width: 1000, height: 1000 })),
-        { width: 1000, height: 750 },
-    );
+    assert.deepEqual(computeTargetSize(4000, 3000, settings({ width: 1200, height: 500 })), {
+        width: 1200,
+        height: 900,
+    });
+    assert.deepEqual(computeTargetSize(4000, 3000, settings({ width: 1000, height: 1000 })), {
+        width: 1000,
+        height: 750,
+    });
 });
 
 test("stretches to both dimensions when the aspect ratio is unlocked", () => {
@@ -110,8 +110,14 @@ test("formats byte counts for the summary lines", () => {
 
 test("writes a valid bottom-up 24 bit BMP", () => {
     const rgba = new Uint8ClampedArray([
-        255, 0, 0, 255, // top row: red
-        0, 0, 255, 255, // bottom row: blue
+        255,
+        0,
+        0,
+        255, // top row: red
+        0,
+        0,
+        255,
+        255, // bottom row: blue
     ]);
 
     const bytes = encodeBmpImage(1, 2, rgba);
@@ -155,7 +161,7 @@ test("runs pooled tasks with a bounded concurrency", async () => {
                 await new Promise((resolve) => setTimeout(resolve, 5));
                 active -= 1;
                 return value * 2;
-            })
+            }),
         ),
     );
 

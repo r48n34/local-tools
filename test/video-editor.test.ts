@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import type { VideoExportClip, VideoExportSettings } from "../src/types/videoEditor.ts";
 import { buildVideoExportCommand } from "../src/utils/videoEditorUtils.ts";
 
