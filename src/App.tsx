@@ -21,6 +21,7 @@ import Layout from "./components/common/Layout";
 const HomePage = lazy(() => import("./pages/HomePage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 const AudioExtractor = lazy(() => import("./pages/tools/AudioExtractor"));
+const GifMaker = lazy(() => import("./pages/tools/GifMaker"));
 const ImageConvert = lazy(() => import("./pages/tools/ImageConvert"));
 const ImageConvertPDF = lazy(() => import("./pages/tools/ImageConvertPDF"));
 const ImageToText = lazy(() => import("./pages/tools/ImageToText"));
@@ -29,7 +30,10 @@ const PasswordGenerator = lazy(() => import("./pages/tools/PasswordGenerator"));
 const PdfConvertImage = lazy(() => import("./pages/tools/PdfConvertImage"));
 const PdfOrganizer = lazy(() => import("./pages/tools/PdfOrganizer"));
 const PdfProtect = lazy(() => import("./pages/tools/PdfProtect"));
+const QuickTrim = lazy(() => import("./pages/tools/QuickTrim"));
+const VideoCompress = lazy(() => import("./pages/tools/VideoCompress"));
 const VideoEditor = lazy(() => import("./pages/tools/VideoEditor"));
+const VideoToImages = lazy(() => import("./pages/tools/VideoToImages"));
 const ScanQR = lazy(() => import("./pages/tools/ScanQR"));
 const QRmaker = lazy(() => import("./pages/tools/QRmaker"));
 // const ScanDocs = lazy(() => import("./pages/tools/ScanDocs"));
@@ -91,6 +95,22 @@ export const mainRouteObj = [
             {
                 path: "/audioExtractor",
                 element: <AudioExtractor />,
+            },
+            {
+                path: "/videoTrim",
+                element: <QuickTrim />,
+            },
+            {
+                path: "/gifMaker",
+                element: <GifMaker />,
+            },
+            {
+                path: "/videoToImages",
+                element: <VideoToImages />,
+            },
+            {
+                path: "/videoCompress",
+                element: <VideoCompress />,
             },
             {
                 path: "/scanQR",

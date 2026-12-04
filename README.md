@@ -29,6 +29,10 @@ URL: https://media-local-tools.vercel.app/
 - ✅ QR maker
 - ✅ Video editor
 - ✅ Video to audio extractor (MP3, M4A, WAV, OGG, FLAC)
+- ✅ Quick video trimmer (lossless stream copy)
+- ✅ GIF / animated WebP maker
+- ✅ Video to images (frames and contact sheets)
+- ✅ Video compressor and converter
 - ⬜️ More images processing related utils
 - ⬜️ Voice related utils
 - ⬜️ Text related utils

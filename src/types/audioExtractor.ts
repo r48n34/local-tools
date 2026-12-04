@@ -24,6 +24,11 @@ export interface AudioCommandOptions {
     outputPath: string;
 }
 
+export interface AudioTrimCommandOptions extends AudioCommandOptions {
+    start: number;
+    end: number;
+}
+
 export interface AudioExtractionSuccess {
     status: "done";
     sourceName: string;
@@ -31,7 +36,18 @@ export interface AudioExtractionSuccess {
     blob: Blob;
     duration: number;
     mimeType: string;
+    formatId: AudioFormatId;
+    quality: string;
 }
+
+export interface AudioTrimSelection {
+    start: number;
+    end: number;
+    blob: Blob;
+    fileName: string;
+}
+
+export type AudioTrimPhase = "loading" | "trimming";
 
 export interface AudioExtractionFailure {
     status: "error";

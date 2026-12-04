@@ -239,6 +239,8 @@ export async function extractAudio(
                 blob: new Blob([data.slice().buffer], { type: format.mimeType }),
                 duration,
                 mimeType: format.mimeType,
+                formatId,
+                quality,
             });
         }
 

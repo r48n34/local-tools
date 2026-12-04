@@ -30,12 +30,14 @@ import AudioCarousel, {
 } from "../../components/tools/AudioExtractor/AudioCarousel";
 import DropZoneComp from "../../components/tools/AudioExtractor/DropZoneComp";
 import ProgressBar from "../../components/tools/AudioExtractor/ProgressBar";
+import TrimAudioModal from "../../components/tools/AudioExtractor/TrimAudioModal";
 import type {
     AudioExtractPhase,
     AudioExtractionSuccess,
     AudioFileItem,
     AudioFileStatus,
     AudioFormatId,
+    AudioTrimSelection,
 } from "../../types/audioExtractor";
 import { extractAudio } from "../../utils/audioExtractor";
 import {
@@ -82,6 +84,10 @@ function describeFailures(items: AudioFileItem[]): string {
     return rest > 0 ? `${shown.join(" · ")} · and ${rest} more` : shown.join(" · ");
 }
 
+interface EditableAudio extends AudioExtractionSuccess {
+    trim?: AudioTrimSelection;
+}
+
 function inputMeta(
     item: AudioFileItem,
     index: number,
@@ -104,7 +110,8 @@ function inputMeta(
 
 function UploadFormComp() {
     const [items, setItems] = useState<AudioFileItem[]>([]);
-    const [results, setResults] = useState<AudioExtractionSuccess[]>([]);
+    const [results, setResults] = useState<EditableAudio[]>([]);
+    const [editingIndex, setEditingIndex] = useState<number | null>(null);
     const [formatId, setFormatId] = useState<AudioFormatId>("mp3");
     const [quality, setQuality] = useState(getAudioFormat("mp3").defaultQuality);
     const [phase, setPhase] = useState<AudioExtractPhase | null>(null);
@@ -123,7 +130,10 @@ function UploadFormComp() {
     const isLossy = formatId === "mp3" || formatId === "m4a" || formatId === "ogg";
     const busy = phase !== null;
     const inputTotalSize = items.reduce((total, item) => total + item.file.size, 0);
-    const outputTotalSize = results.reduce((total, result) => total + result.blob.size, 0);
+    const outputTotalSize = results.reduce(
+        (total, result) => total + (result.trim?.blob.size ?? result.blob.size),
+        0,
+    );
     const savedBytes = inputTotalSize - outputTotalSize;
     const savingsLabel =
         inputTotalSize > 0 && savedBytes !== 0
@@ -132,6 +142,7 @@ function UploadFormComp() {
                 : `${Math.round((-savedBytes / inputTotalSize) * 100)}% larger`
             : null;
     const failures = items.filter((item) => item.status === "error");
+    const editingResult = editingIndex === null ? null : (results[editingIndex] ?? null);
     const overallProgress =
         activeIndex === null || items.length === 0
             ? 0
@@ -167,6 +178,7 @@ function UploadFormComp() {
     function extractAgain(): void {
         setItems([]);
         setResults([]);
+        setEditingIndex(null);
         setActiveIndex(null);
         setFileProgress(0);
     }
@@ -192,6 +204,7 @@ function UploadFormComp() {
         const controller = new AbortController();
         abortRef.current = controller;
         setResults([]);
+        setEditingIndex(null);
         setPhase("loading");
         setActiveIndex(null);
         setFileProgress(0);
@@ -289,16 +302,25 @@ function UploadFormComp() {
         }
     }
 
+    function currentAudio(result: EditableAudio) {
+        return result.trim
+            ? { blob: result.trim.blob, fileName: result.trim.fileName }
+            : { blob: result.blob, fileName: result.fileName };
+    }
+
     function downloadOne(index: number): void {
         const result = results[index];
-        if (result) {
-            downloadBlob(result.blob, result.fileName);
+        if (!result) {
+            return;
         }
+        const audio = currentAudio(result);
+        downloadBlob(audio.blob, audio.fileName);
     }
 
     async function downloadAll(): Promise<void> {
         for (const result of results) {
-            downloadBlob(result.blob, result.fileName);
+            const audio = currentAudio(result);
+            downloadBlob(audio.blob, audio.fileName);
             // Give the browser a moment so it does not drop the downloads.
             await new Promise((resolve) => window.setTimeout(resolve, 150));
         }
@@ -311,12 +333,41 @@ function UploadFormComp() {
 
         try {
             await toDownloadFileZip(
-                results.map((result) => ({ name: result.fileName, blob: result.blob })),
+                results.map((result) => {
+                    const audio = currentAudio(result);
+                    return { name: audio.fileName, blob: audio.blob };
+                }),
                 defaultZipName("local-tools-audio"),
             );
             toast.success("ZIP archive downloaded");
         } catch {
             toast.error("Could not create the ZIP file.");
+        }
+    }
+
+    function openTrim(index: number): void {
+        setEditingIndex(index);
+    }
+
+    function applyTrim(index: number, selection: AudioTrimSelection): void {
+        const result = results[index];
+        if (!result) {
+            return;
+        }
+
+        const fullRange = selection.start <= 0.01 && selection.end >= result.duration - 0.05;
+        setResults((current) =>
+            current.map((item, itemIndex) =>
+                itemIndex === index ? { ...item, trim: fullRange ? undefined : selection } : item,
+            ),
+        );
+
+        if (fullRange) {
+            downloadBlob(result.blob, result.fileName);
+            toast.success("Original audio downloaded");
+        } else {
+            downloadBlob(selection.blob, selection.fileName);
+            toast.success("Trimmed audio downloaded");
         }
     }
 
@@ -330,14 +381,22 @@ function UploadFormComp() {
         progress: item.status === "converting" && activeIndex === index ? fileProgress * 100 : null,
     }));
 
-    const resultCarouselItems: AudioCarouselItem[] = results.map((result, index) => ({
-        key: `${index}-${result.fileName}`,
-        name: result.fileName,
-        meta:
-            result.duration > 0
-                ? `${formatAudioDuration(result.duration)} · ${formatFileSize(result.blob.size)}`
-                : formatFileSize(result.blob.size),
-    }));
+    const resultCarouselItems: AudioCarouselItem[] = results.map((result, index) => {
+        const audio = currentAudio(result);
+        const currentDuration = result.trim
+            ? Math.max(0, result.trim.end - result.trim.start)
+            : result.duration;
+
+        return {
+            key: `${index}-${result.fileName}`,
+            name: result.fileName,
+            meta:
+                currentDuration > 0
+                    ? `${formatAudioDuration(currentDuration)} · ${formatFileSize(audio.blob.size)}`
+                    : formatFileSize(audio.blob.size),
+            badge: result.trim ? { label: "Trimmed", color: "grape" } : undefined,
+        };
+    });
 
     const failuresAlert =
         failures.length > 0 ? (
@@ -520,6 +579,8 @@ function UploadFormComp() {
                             <AudioCarousel
                                 items={resultCarouselItems}
                                 showsDownload
+                                showsEdit
+                                editCb={openTrim}
                                 downloadCb={downloadOne}
                             />
 
@@ -559,6 +620,18 @@ function UploadFormComp() {
                     )}
                 </Box>
             </Container>
+
+            <TrimAudioModal
+                opened={editingIndex !== null}
+                result={editingResult}
+                trim={editingResult?.trim}
+                onClose={() => setEditingIndex(null)}
+                onApply={(selection) => {
+                    if (editingIndex !== null) {
+                        applyTrim(editingIndex, selection);
+                    }
+                }}
+            />
         </>
     );
 }

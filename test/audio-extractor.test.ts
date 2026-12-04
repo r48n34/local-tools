@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AudioCommandOptions, AudioFormatId } from "../src/types/audioExtractor.ts";
+import type {
+    AudioCommandOptions,
+    AudioFormatId,
+    AudioTrimCommandOptions,
+} from "../src/types/audioExtractor.ts";
 import {
     AUDIO_FORMATS,
     buildAudioExtractCommand,
+    buildAudioTrimCommand,
     formatAudioDuration,
+    formatAudioTimestamp,
     formatFileSize,
     getAudioDownloadName,
     getAudioFormat,
+    getTrimmedDownloadName,
+    parseAudioTimestamp,
     parseDurationFromLogs,
     parseLastTimeFromLogs,
 } from "../src/utils/audioExtractorUtils.ts";
@@ -151,6 +159,99 @@ test("rejects invalid quality values and empty paths", () => {
     );
     assert.throws(() => command({ inputPath: "" }), /Input and output paths are required/);
     assert.throws(() => command({ outputPath: "" }), /Input and output paths are required/);
+});
+
+test("builds MP3, M4A, WAV, OGG, and FLAC trim commands", () => {
+    const trimOptions: AudioTrimCommandOptions = {
+        formatId: "mp3",
+        quality: "192",
+        inputPath: "/input/result.mp3",
+        outputPath: "/trimmed.mp3",
+        start: 10.25,
+        end: 25.5,
+    };
+
+    assert.deepEqual(buildAudioTrimCommand(trimOptions), [
+        "-ss",
+        "10.25",
+        "-i",
+        "/input/result.mp3",
+        "-t",
+        "15.25",
+        "-map",
+        "0:a:0",
+        "-vn",
+        "-c:a",
+        "libmp3lame",
+        "-b:a",
+        "192k",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "/trimmed.mp3",
+    ]);
+
+    for (const formatId of ["m4a", "wav", "ogg", "flac"] as AudioFormatId[]) {
+        const format = getAudioFormat(formatId);
+        const args = buildAudioTrimCommand({
+            formatId,
+            quality: format.defaultQuality,
+            inputPath: `/input/result.${format.extension}`,
+            outputPath: `/trimmed.${format.extension}`,
+            start: 0,
+            end: 3,
+        });
+        assert.equal(args.at(-1), `/trimmed.${format.extension}`);
+        assert.equal(args[args.indexOf("-ss") + 1], "0");
+        assert.equal(args[args.indexOf("-t") + 1], "3");
+    }
+});
+
+test("rejects invalid trim ranges", () => {
+    const base: AudioTrimCommandOptions = {
+        formatId: "mp3",
+        quality: "192",
+        inputPath: "/input/result.mp3",
+        outputPath: "/trimmed.mp3",
+        start: 5,
+        end: 5,
+    };
+
+    assert.throws(() => buildAudioTrimCommand(base), /at least 0.1 seconds/);
+    assert.throws(() => buildAudioTrimCommand({ ...base, start: -1, end: 5 }), /at least 0.1/);
+    assert.throws(() => buildAudioTrimCommand({ ...base, start: 0, end: 0.05 }), /at least 0.1/);
+});
+
+test("formats precise audio timestamps", () => {
+    assert.equal(formatAudioTimestamp(0), "0:00.0");
+    assert.equal(formatAudioTimestamp(5), "0:05.0");
+    assert.equal(formatAudioTimestamp(61.25), "1:01.3");
+    assert.equal(formatAudioTimestamp(3600), "1:00:00.0");
+    assert.equal(formatAudioTimestamp(-1), "0:00.0");
+});
+
+test("parses typed audio timestamps", () => {
+    assert.equal(parseAudioTimestamp("0:10.5"), 10.5);
+    assert.equal(parseAudioTimestamp("1:02:03.4"), 3723.4);
+    assert.equal(parseAudioTimestamp("10.5"), 10.5);
+    assert.equal(parseAudioTimestamp(" 0:05 "), 5);
+    assert.equal(parseAudioTimestamp(""), null);
+    assert.equal(parseAudioTimestamp("1::2"), null);
+    assert.equal(parseAudioTimestamp("abc"), null);
+    assert.equal(parseAudioTimestamp("-1"), null);
+});
+
+test("creates trimmed download names with the selected range", () => {
+    assert.equal(getTrimmedDownloadName("movie.mp3", 10, 25), "movie_trim_0m10s-0m25s.mp3");
+    assert.equal(
+        getTrimmedDownloadName("archive.tar.gz.m4a", 0, 61),
+        "archive.tar.gz_trim_0m00s-1m01s.m4a",
+    );
+    assert.equal(
+        getTrimmedDownloadName("收據.final.mp3", 5.6, 8),
+        "收據.final_trim_0m06s-0m08s.mp3",
+    );
 });
 
 test("parses the input duration from ffmpeg logs", () => {

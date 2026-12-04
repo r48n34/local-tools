@@ -1,4 +1,9 @@
-import type { AudioCommandOptions, AudioFormat, AudioFormatId } from "../types/audioExtractor.ts";
+import type {
+    AudioCommandOptions,
+    AudioFormat,
+    AudioFormatId,
+    AudioTrimCommandOptions,
+} from "../types/audioExtractor.ts";
 
 export const AUDIO_FORMATS: AudioFormat[] = [
     {
@@ -80,6 +85,36 @@ function isValidQuality(format: AudioFormat, quality: string) {
     return format.qualities.some((option) => option.value === quality);
 }
 
+function decimal(value: number) {
+    return Number(value.toFixed(3)).toString();
+}
+
+function codecArgs(formatId: AudioFormatId, quality: string): string[] {
+    switch (formatId) {
+        case "mp3":
+            return ["-c:a", "libmp3lame", "-b:a", `${quality}k`, "-ar", "48000", "-ac", "2"];
+        case "m4a":
+            return [
+                "-c:a",
+                "aac",
+                "-b:a",
+                `${quality}k`,
+                "-ar",
+                "48000",
+                "-ac",
+                "2",
+                "-movflags",
+                "+faststart",
+            ];
+        case "wav":
+            return ["-c:a", "pcm_s16le"];
+        case "ogg":
+            return ["-c:a", "libvorbis", "-q:a", quality, "-ar", "48000", "-ac", "2"];
+        case "flac":
+            return ["-c:a", "flac", "-compression_level", quality];
+    }
+}
+
 export function buildAudioExtractCommand(options: AudioCommandOptions): string[] {
     const { formatId, quality, inputPath, outputPath } = options;
     if (!inputPath || !outputPath) {
@@ -91,39 +126,36 @@ export function buildAudioExtractCommand(options: AudioCommandOptions): string[]
         throw new Error(`Unsupported ${format.label} quality: ${quality}`);
     }
 
-    const args = ["-i", inputPath, "-map", "0:a:0", "-vn"];
+    return ["-i", inputPath, "-map", "0:a:0", "-vn", ...codecArgs(formatId, quality), outputPath];
+}
 
-    switch (formatId) {
-        case "mp3":
-            args.push("-c:a", "libmp3lame", "-b:a", `${quality}k`, "-ar", "48000", "-ac", "2");
-            break;
-        case "m4a":
-            args.push(
-                "-c:a",
-                "aac",
-                "-b:a",
-                `${quality}k`,
-                "-ar",
-                "48000",
-                "-ac",
-                "2",
-                "-movflags",
-                "+faststart",
-            );
-            break;
-        case "wav":
-            args.push("-c:a", "pcm_s16le");
-            break;
-        case "ogg":
-            args.push("-c:a", "libvorbis", "-q:a", quality, "-ar", "48000", "-ac", "2");
-            break;
-        case "flac":
-            args.push("-c:a", "flac", "-compression_level", quality);
-            break;
+export function buildAudioTrimCommand(options: AudioTrimCommandOptions): string[] {
+    const { formatId, quality, inputPath, outputPath, start, end } = options;
+    if (!inputPath || !outputPath) {
+        throw new Error("Input and output paths are required");
+    }
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < 0.1) {
+        throw new Error("A trim range of at least 0.1 seconds is required");
     }
 
-    args.push(outputPath);
-    return args;
+    const format = getAudioFormat(formatId);
+    if (!isValidQuality(format, quality)) {
+        throw new Error(`Unsupported ${format.label} quality: ${quality}`);
+    }
+
+    return [
+        "-ss",
+        decimal(start),
+        "-i",
+        inputPath,
+        "-t",
+        decimal(end - start),
+        "-map",
+        "0:a:0",
+        "-vn",
+        ...codecArgs(formatId, quality),
+        outputPath,
+    ];
 }
 
 const INPUT_DURATION_PATTERN = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/;
@@ -164,6 +196,60 @@ export function getAudioDownloadName(sourceName: string, extension: string): str
     const safeName = baseName.replace(INVALID_FILE_NAME_CHARACTERS, "_").replace(/[. ]+$/g, "");
     const safeExtension = extension.replace(/^\./, "").trim();
     return `${safeName || "audio"}${safeExtension ? `.${safeExtension}` : ""}`;
+}
+
+function fileTimeTag(seconds: number) {
+    const total = Math.max(0, Math.round(seconds));
+    const minutes = Math.floor(total / 60);
+    const remaining = total % 60;
+    return `${minutes}m${String(remaining).padStart(2, "0")}s`;
+}
+
+export function getTrimmedDownloadName(fileName: string, start: number, end: number): string {
+    const dot = fileName.lastIndexOf(".");
+    const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+    const extension = dot > 0 ? fileName.slice(dot) : "";
+    return `${stem || "audio"}_trim_${fileTimeTag(start)}-${fileTimeTag(end)}${extension}`;
+}
+
+export function formatAudioTimestamp(seconds: number): string {
+    if (!Number.isFinite(seconds) || seconds < 0) {
+        return "0:00.0";
+    }
+
+    const rounded = Math.round(seconds * 10) / 10;
+    const hours = Math.floor(rounded / 3600);
+    const minutes = Math.floor((rounded % 3600) / 60);
+    const remaining = rounded % 60;
+    const secondsText = remaining.toFixed(1).padStart(4, "0");
+
+    if (hours > 0) {
+        return `${hours}:${String(minutes).padStart(2, "0")}:${secondsText}`;
+    }
+    return `${minutes}:${secondsText}`;
+}
+
+export function parseAudioTimestamp(value: string): number | null {
+    const trimmed = value.trim();
+    if (!trimmed) {
+        return null;
+    }
+
+    const parts = trimmed.split(":");
+    if (parts.length > 3 || parts.some((part) => part.trim() === "")) {
+        return null;
+    }
+
+    let total = 0;
+    for (const part of parts) {
+        const number = Number(part);
+        if (!Number.isFinite(number) || number < 0) {
+            return null;
+        }
+        total = total * 60 + number;
+    }
+
+    return total;
 }
 
 export function formatAudioDuration(seconds: number): string {

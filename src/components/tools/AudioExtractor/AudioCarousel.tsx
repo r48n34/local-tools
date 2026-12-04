@@ -12,7 +12,13 @@ import {
 import { Carousel } from "@mantine/carousel";
 import { useMediaQuery } from "@mantine/hooks";
 import { memo } from "react";
-import { IconDownload, IconMovie, IconTrash, IconWaveSine } from "@tabler/icons-react";
+import {
+    IconDownload,
+    IconMovie,
+    IconScissors,
+    IconTrash,
+    IconWaveSine,
+} from "@tabler/icons-react";
 
 export interface AudioCarouselItem {
     key: string;
@@ -28,11 +34,20 @@ export interface AudioCarouselItem {
 interface AudioCarouselProps {
     items: AudioCarouselItem[];
     showsDownload?: boolean;
+    showsEdit?: boolean;
     deleteCb?: (index: number) => void;
     downloadCb?: (index: number) => void;
+    editCb?: (index: number) => void;
 }
 
-function AudioCarousel({ items, showsDownload = false, deleteCb, downloadCb }: AudioCarouselProps) {
+function AudioCarousel({
+    items,
+    showsDownload = false,
+    showsEdit = false,
+    deleteCb,
+    downloadCb,
+    editCb,
+}: AudioCarouselProps) {
     const isCompact = useMediaQuery("(max-width: 62em)");
     const slidesPerView = isCompact ? 1 : 3;
     const showIndicators = items.length > slidesPerView && items.length <= 12;
@@ -139,20 +154,27 @@ function AudioCarousel({ items, showsDownload = false, deleteCb, downloadCb }: A
                             )}
                         </Card.Section>
 
-                        {showsDownload && (
-                            <Button
-                                leftSection={<IconDownload />}
-                                mt={18}
-                                variant="light"
-                                fullWidth
-                                onClick={() => {
-                                    if (downloadCb) {
-                                        downloadCb(index);
-                                    }
-                                }}
-                            >
-                                Download
-                            </Button>
+                        {(showsEdit || showsDownload) && (
+                            <Group grow mt={18} gap="xs">
+                                {showsEdit && (
+                                    <Button
+                                        variant="default"
+                                        leftSection={<IconScissors size={16} />}
+                                        onClick={() => editCb?.(index)}
+                                    >
+                                        Edit
+                                    </Button>
+                                )}
+                                {showsDownload && (
+                                    <Button
+                                        leftSection={<IconDownload />}
+                                        variant="light"
+                                        onClick={() => downloadCb?.(index)}
+                                    >
+                                        Download
+                                    </Button>
+                                )}
+                            </Group>
                         )}
                     </Card>
                 </Carousel.Slide>
