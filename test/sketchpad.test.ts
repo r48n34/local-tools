@@ -88,5 +88,16 @@ describe("sketchpadUtils", () => {
         assert.ok(svg.includes('<line x1="10" y1="20" x2="110" y2="20"'));
         assert.ok(svg.includes("Hello &lt;World&gt; &amp; Friends"));
         assert.ok(svg.endsWith("</svg>"));
+
+        const singleDot: SketchElement = {
+            id: "dot-1",
+            kind: "pen",
+            color: "#000000",
+            strokeWidth: 4,
+            opacity: 1,
+            points: [{ x: 50, y: 60 }],
+        };
+        const dotSvg = serializeSketchToSvg([singleDot], 200, 200, "white");
+        assert.ok(dotSvg.includes('d="M50 60 L50.01 60.01"'));
     });
 });

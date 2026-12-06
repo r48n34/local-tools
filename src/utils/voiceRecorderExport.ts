@@ -83,14 +83,20 @@ export async function exportRecordedVoice({
             onProgress,
         });
 
+        if (signal.aborted) {
+            throw new DOMException("Export was cancelled", "AbortError");
+        }
         if (exitCode !== 0) {
             throw new Error(`FFmpeg could not encode this recording as ${format.label}`);
         }
 
-        const bytes = await engine.readBytes(outputPath);
+        const bytes = await engine.readBytes(outputPath).catch(() => null);
         await engine.deleteFile(outputPath);
 
-        if (bytes.length === 0) {
+        if (signal.aborted) {
+            throw new DOMException("Export was cancelled", "AbortError");
+        }
+        if (!bytes || bytes.length === 0) {
             throw new Error("Export produced an empty audio file");
         }
 

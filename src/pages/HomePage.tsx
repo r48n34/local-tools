@@ -33,8 +33,8 @@ function HomePage() {
                 <header>
                     <h1 className={classes.title}>Local Tools</h1>
                     <p className={classes.subtitle}>
-                        Collections of web based tools, no server uploading. Privacy,
-                        efficiency, free, open sources.
+                        Collections of web based tools, no server uploading. Privacy, efficiency,
+                        free, open sources.
                     </p>
                 </header>
 

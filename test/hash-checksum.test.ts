@@ -34,6 +34,12 @@ describe("hashChecksum", () => {
             computeMd5(enc.encode("The quick brown fox jumps over the lazy dog")),
             "9e107d9d372bb6826bd81d3542a419d6",
         );
+        // Multi-block + 55/56/64-byte padding boundary + non-zero byteOffset subarray
+        const longStr = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        assert.equal(computeMd5(enc.encode(longStr)), "d174ab98d277d9f5a5611c2c9f419d9f");
+        const paddedBuf = enc.encode(`XXXX${longStr}YYYY`);
+        const sub = paddedBuf.subarray(4, 4 + longStr.length);
+        assert.equal(computeMd5(sub), "d174ab98d277d9f5a5611c2c9f419d9f");
     });
 
     test("computeTextHashes produces exact SHA, MD5, and CRC32 digests for 'abc'", async () => {
@@ -73,6 +79,10 @@ describe("hashChecksum", () => {
         });
         assert.deepEqual(verifyExpectedChecksum("deadbeef", digests), {
             status: "mismatch",
+            matchedAlgorithm: null,
+        });
+        assert.deepEqual(verifyExpectedChecksum("deadbeef", null), {
+            status: "empty",
             matchedAlgorithm: null,
         });
     });

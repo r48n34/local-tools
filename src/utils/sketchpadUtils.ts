@@ -204,88 +204,113 @@ export function renderSketchToContext(
         ctx.fillRect(0, 0, width, height);
     } else if (background === "grid") {
         drawGridBackground(ctx, width, height);
-    } else if (!forExport) {
-        drawCheckerboard(ctx, width, height);
     }
 
     if (baseImage) {
         ctx.drawImage(baseImage, 0, 0, width, height);
     }
 
-    for (const element of elements) {
-        ctx.save();
+    // Use an isolated offscreen annotation layer when available so the eraser can always
+    // use destination-out without erasing the grid, base image, or preview checkerboard.
+    let layerCanvas: HTMLCanvasElement | null = null;
+    let layerCtx: CanvasRenderingContext2D | null = null;
+    if (typeof document !== "undefined") {
+        const candidate = document.createElement("canvas");
+        candidate.width = width;
+        candidate.height = height;
+        const candidateCtx = candidate.getContext("2d");
+        if (candidateCtx) {
+            layerCanvas = candidate;
+            layerCtx = candidateCtx;
+        }
+    }
 
+    const drawTarget = layerCtx ?? ctx;
+    const flushLayer = () => {
+        if (layerCanvas && layerCtx) {
+            ctx.drawImage(layerCanvas, 0, 0);
+            layerCtx.clearRect(0, 0, width, height);
+        }
+    };
+
+    for (const element of elements) {
         if (element.kind === "pixelate") {
+            flushLayer();
+            ctx.save();
             const rect = normalizeRect(element.start, element.end);
             applyPixelation(ctx, rect, element.blockSize, width, height);
             ctx.restore();
             continue;
         }
 
+        drawTarget.save();
+
         if (element.kind === "pen" || element.kind === "highlighter" || element.kind === "eraser") {
             if (element.points.length === 0) {
-                ctx.restore();
+                drawTarget.restore();
                 continue;
             }
-            ctx.lineCap = "round";
-            ctx.lineJoin = "round";
-            ctx.lineWidth = element.strokeWidth;
-            ctx.globalAlpha =
+            drawTarget.lineCap = "round";
+            drawTarget.lineJoin = "round";
+            drawTarget.lineWidth = element.strokeWidth;
+            drawTarget.globalAlpha =
                 element.kind === "highlighter" ? Math.min(0.45, element.opacity) : element.opacity;
 
-            if (element.kind === "eraser" && background === "transparent" && !baseImage) {
-                ctx.globalCompositeOperation = "destination-out";
-                ctx.strokeStyle = "#000000";
-            } else if (element.kind === "eraser") {
-                ctx.strokeStyle = backgroundFillForEraser(background);
+            if (element.kind === "eraser") {
+                if (layerCtx || (background === "transparent" && !baseImage)) {
+                    drawTarget.globalCompositeOperation = "destination-out";
+                    drawTarget.strokeStyle = "#000000";
+                } else {
+                    drawTarget.strokeStyle = backgroundFillForEraser(background);
+                }
             } else {
-                ctx.strokeStyle = element.color;
+                drawTarget.strokeStyle = element.color;
             }
 
-            ctx.beginPath();
-            ctx.moveTo(element.points[0].x, element.points[0].y);
+            drawTarget.beginPath();
+            drawTarget.moveTo(element.points[0].x, element.points[0].y);
             if (element.points.length === 1) {
-                ctx.lineTo(element.points[0].x + 0.1, element.points[0].y + 0.1);
+                drawTarget.lineTo(element.points[0].x + 0.1, element.points[0].y + 0.1);
             } else {
                 for (let index = 1; index < element.points.length; index += 1) {
-                    ctx.lineTo(element.points[index].x, element.points[index].y);
+                    drawTarget.lineTo(element.points[index].x, element.points[index].y);
                 }
             }
-            ctx.stroke();
-            ctx.restore();
+            drawTarget.stroke();
+            drawTarget.restore();
             continue;
         }
 
         if (element.kind === "text") {
-            ctx.globalAlpha = element.opacity;
-            ctx.fillStyle = element.color;
-            ctx.font = `600 ${element.fontSize}px system-ui, -apple-system, sans-serif`;
-            ctx.textBaseline = "top";
+            drawTarget.globalAlpha = element.opacity;
+            drawTarget.fillStyle = element.color;
+            drawTarget.font = `600 ${element.fontSize}px system-ui, -apple-system, sans-serif`;
+            drawTarget.textBaseline = "top";
             const lines = element.text.split("\n");
             lines.forEach((line, index) => {
-                ctx.fillText(
+                drawTarget.fillText(
                     line,
                     element.position.x,
                     element.position.y + index * element.fontSize * 1.25,
                 );
             });
-            ctx.restore();
+            drawTarget.restore();
             continue;
         }
 
         // Shape elements
-        ctx.globalAlpha = element.opacity;
-        ctx.strokeStyle = element.color;
-        ctx.fillStyle = element.color;
-        ctx.lineWidth = element.strokeWidth;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
+        drawTarget.globalAlpha = element.opacity;
+        drawTarget.strokeStyle = element.color;
+        drawTarget.fillStyle = element.color;
+        drawTarget.lineWidth = element.strokeWidth;
+        drawTarget.lineCap = "round";
+        drawTarget.lineJoin = "round";
 
         if (element.kind === "line" || element.kind === "arrow") {
-            ctx.beginPath();
-            ctx.moveTo(element.start.x, element.start.y);
-            ctx.lineTo(element.end.x, element.end.y);
-            ctx.stroke();
+            drawTarget.beginPath();
+            drawTarget.moveTo(element.start.x, element.start.y);
+            drawTarget.lineTo(element.end.x, element.end.y);
+            drawTarget.stroke();
 
             if (element.kind === "arrow") {
                 const headLength = Math.max(12, element.strokeWidth * 3.5);
@@ -294,25 +319,25 @@ export function renderSketchToContext(
                     element.end,
                     headLength,
                 );
-                ctx.beginPath();
-                ctx.moveTo(left.x, left.y);
-                ctx.lineTo(element.end.x, element.end.y);
-                ctx.lineTo(right.x, right.y);
-                ctx.stroke();
+                drawTarget.beginPath();
+                drawTarget.moveTo(left.x, left.y);
+                drawTarget.lineTo(element.end.x, element.end.y);
+                drawTarget.lineTo(right.x, right.y);
+                drawTarget.stroke();
             }
         } else if (element.kind === "rect") {
             const rect = normalizeRect(element.start, element.end);
             if (element.filled) {
-                ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+                drawTarget.fillRect(rect.x, rect.y, rect.width, rect.height);
             } else {
-                ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+                drawTarget.strokeRect(rect.x, rect.y, rect.width, rect.height);
             }
         } else if (element.kind === "ellipse") {
             const rect = normalizeRect(element.start, element.end);
             const cx = rect.x + rect.width / 2;
             const cy = rect.y + rect.height / 2;
-            ctx.beginPath();
-            ctx.ellipse(
+            drawTarget.beginPath();
+            drawTarget.ellipse(
                 cx,
                 cy,
                 Math.max(1, rect.width / 2),
@@ -322,12 +347,22 @@ export function renderSketchToContext(
                 Math.PI * 2,
             );
             if (element.filled) {
-                ctx.fill();
+                drawTarget.fill();
             } else {
-                ctx.stroke();
+                drawTarget.stroke();
             }
         }
 
+        drawTarget.restore();
+    }
+
+    flushLayer();
+
+    // Paint preview checkerboard behind the rendered image so pixelate/eraser never touch it.
+    if (background === "transparent" && !forExport) {
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-over";
+        drawCheckerboard(ctx, width, height);
         ctx.restore();
     }
 }
@@ -400,9 +435,12 @@ export function serializeSketchToSvg(
             if (element.points.length === 0) {
                 continue;
             }
-            const d = element.points
-                .map((pt, index) => `${index === 0 ? "M" : "L"}${fmt(pt.x)} ${fmt(pt.y)}`)
-                .join(" ");
+            const d =
+                element.points.length === 1
+                    ? `M${fmt(element.points[0].x)} ${fmt(element.points[0].y)} L${fmt(element.points[0].x + 0.01)} ${fmt(element.points[0].y + 0.01)}`
+                    : element.points
+                          .map((pt, index) => `${index === 0 ? "M" : "L"}${fmt(pt.x)} ${fmt(pt.y)}`)
+                          .join(" ");
             const strokeColor =
                 element.kind === "eraser" ? backgroundFillForEraser(background) : element.color;
             const opacity =

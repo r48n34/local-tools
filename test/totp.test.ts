@@ -88,6 +88,19 @@ describe("totp", () => {
             () => parseOtpAuthUri("otpauth://hotp/Test?secret=JBSWY3DPEHPK3PXP"),
             /Only TOTP URIs are supported/,
         );
+
+        // Issuer containing encoded colon (%3A) should round-trip without corrupting account
+        const colonUri = buildOtpAuthUri({
+            secret: "JBSWY3DPEHPK3PXP",
+            issuer: "Acme:Prod",
+            account: "alice@example.com",
+            algorithm: "SHA-1",
+            digits: 6,
+            period: 30,
+        });
+        const parsedColon = parseOtpAuthUri(colonUri);
+        assert.equal(parsedColon.issuer, "Acme:Prod");
+        assert.equal(parsedColon.account, "alice@example.com");
     });
 
     test("generateTotpWindow and verifyTotpCode detect current and ±1 step matches", async () => {

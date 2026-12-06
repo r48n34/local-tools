@@ -6,6 +6,7 @@ import {
     encodePcmToWav,
     extractWaveformPeaks,
     formatRecordingClock,
+    normalizeMediaDevices,
     pickSupportedRecordingMimeType,
     recordingExtensionFromMime,
     sliceAudioBufferData,
@@ -88,5 +89,27 @@ describe("voiceRecorderUtils", () => {
         const date = new Date(2026, 11, 5, 8, 9, 7);
         assert.equal(buildRecordingFileName("mp3", date), "voice-20261205-080907.mp3");
         assert.equal(buildRecordingFileName(".wav", date), "voice-20261205-080907.wav");
+    });
+
+    test("normalizeMediaDevices skips empty or duplicate deviceIds and fills fallback labels", () => {
+        const raw = [
+            { kind: "audioinput", deviceId: "", label: "" },
+            { kind: "audioinput", deviceId: "   ", label: "Blank ID" },
+            { kind: "audioinput", deviceId: "mic-1", label: "USB Mic" },
+            { kind: "audioinput", deviceId: "mic-1", label: "USB Mic duplicate" },
+            { kind: "audioinput", deviceId: "mic-2", label: "   " },
+            { kind: "audiooutput", deviceId: "spk-1", label: "Speaker" },
+            { kind: "videoinput", deviceId: "", label: "" },
+            { kind: "videoinput", deviceId: "cam-1", label: "Webcam HD" },
+            { kind: "videoinput", deviceId: "cam-1", label: "Webcam HD dup" },
+        ] as MediaDeviceInfo[];
+
+        assert.deepEqual(normalizeMediaDevices(raw, "audioinput", "Microphone"), [
+            { deviceId: "mic-1", label: "USB Mic" },
+            { deviceId: "mic-2", label: "Microphone 2" },
+        ]);
+        assert.deepEqual(normalizeMediaDevices(raw, "videoinput", "Camera"), [
+            { deviceId: "cam-1", label: "Webcam HD" },
+        ]);
     });
 });

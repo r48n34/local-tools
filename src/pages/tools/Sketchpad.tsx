@@ -116,12 +116,11 @@ function Sketchpad() {
             }
             const img = new Image();
             img.onload = () => {
-                const scale = Math.min(
-                    1,
-                    MAX_IMPORT_DIMENSION / Math.max(img.naturalWidth, img.naturalHeight),
-                );
-                const nextWidth = Math.max(1, Math.round(img.naturalWidth * scale));
-                const nextHeight = Math.max(1, Math.round(img.naturalHeight * scale));
+                const rawWidth = img.naturalWidth > 0 ? img.naturalWidth : dimensions.width;
+                const rawHeight = img.naturalHeight > 0 ? img.naturalHeight : dimensions.height;
+                const scale = Math.min(1, MAX_IMPORT_DIMENSION / Math.max(rawWidth, rawHeight));
+                const nextWidth = Math.max(1, Math.round(rawWidth * scale));
+                const nextHeight = Math.max(1, Math.round(rawHeight * scale));
                 setBaseImage(img);
                 setBaseImageDataUrl(dataUrl);
                 setDimensions({ width: nextWidth, height: nextHeight });
@@ -144,13 +143,47 @@ function Sketchpad() {
         const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
 
         if (format === "svg") {
-            const svg = serializeSketchToSvg(
-                history.present,
-                dimensions.width,
-                dimensions.height,
-                background,
-                baseImageDataUrl,
-            );
+            const hasPixelate = history.present.some((el) => el.kind === "pixelate");
+            const hasCompositeEraser =
+                history.present.some((el) => el.kind === "eraser") &&
+                (background === "transparent" || background === "grid" || baseImage !== null);
+
+            let svg: string;
+            if (hasPixelate || hasCompositeEraser) {
+                // Flatten pixelate redactions and alpha erasers into a raster PNG embedded in the SVG
+                // so unredacted base images/text are never leaked in the SVG source.
+                const flatCanvas = document.createElement("canvas");
+                flatCanvas.width = dimensions.width;
+                flatCanvas.height = dimensions.height;
+                const flatCtx = flatCanvas.getContext("2d");
+                if (!flatCtx) {
+                    toast.error("Canvas export is unavailable in this browser.");
+                    return;
+                }
+                renderSketchToContext(flatCtx, history.present, {
+                    width: dimensions.width,
+                    height: dimensions.height,
+                    background,
+                    baseImage,
+                    forExport: true,
+                });
+                const flattenedUrl = flatCanvas.toDataURL("image/png");
+                svg = serializeSketchToSvg(
+                    [],
+                    dimensions.width,
+                    dimensions.height,
+                    "transparent",
+                    flattenedUrl,
+                );
+            } else {
+                svg = serializeSketchToSvg(
+                    history.present,
+                    dimensions.width,
+                    dimensions.height,
+                    background,
+                    baseImageDataUrl,
+                );
+            }
             const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
             downloadBlob(blob, `sketch-${stamp}.svg`);
             toast.success("Downloaded SVG");

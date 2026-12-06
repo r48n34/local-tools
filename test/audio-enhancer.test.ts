@@ -52,6 +52,14 @@ describe("audioEnhancerUtils", () => {
         assert.ok(filters.some((f) => f.startsWith("silenceremove=")));
         assert.ok(filters.includes("volume=4dB"));
         assert.ok(filters.includes("loudnorm=I=-16:TP=-1.5:LRA=11"));
+        assert.ok(filters.includes("aresample=48000"));
+        assert.ok(
+            filters.indexOf("loudnorm=I=-16:TP=-1.5:LRA=11") < filters.indexOf("aresample=48000"),
+        );
+        assert.ok(filters.indexOf("aresample=48000") < filters.indexOf("volume=4dB"));
+        assert.ok(
+            filters.indexOf("volume=4dB") < filters.findIndex((f) => f.startsWith("alimiter=")),
+        );
         assert.ok(filters.some((f) => f.startsWith("alimiter=")));
         assert.ok(filters.includes("atempo=1.25"));
         assert.equal(filters[filters.length - 1], "areverse");

@@ -70,23 +70,25 @@ function rotateLeft32(value: number, shift: number): number {
     return (value << shift) | (value >>> (32 - shift));
 }
 
-/** Computes an RFC 1321 MD5 digest as a 32-char lowercase hex string. */
+/** Computes an RFC 1321 MD5 digest as a 32-char lowercase hex string without copying the input buffer. */
 export function computeMd5(bytes: Uint8Array): string {
     const originalByteLen = bytes.length;
-    const remainder = (originalByteLen + 9) % 64;
-    const padZeroCount = remainder === 0 ? 0 : 64 - remainder;
-    const totalLength = originalByteLen + 1 + padZeroCount + 8;
+    const fullBytes = Math.floor(originalByteLen / 64) * 64;
+    const rem = originalByteLen - fullBytes;
+    const tailLength = rem <= 55 ? 64 : 128;
 
-    const padded = new Uint8Array(totalLength);
-    padded.set(bytes, 0);
-    padded[originalByteLen] = 0x80;
+    const tail = new Uint8Array(tailLength);
+    if (rem > 0) {
+        tail.set(bytes.subarray(fullBytes), 0);
+    }
+    tail[rem] = 0x80;
 
     // 64-bit little-endian bit length
     const bitLenLow = (originalByteLen * 8) >>> 0;
     const bitLenHigh = Math.floor((originalByteLen * 8) / 0x100000000) >>> 0;
-    const view = new DataView(padded.buffer);
-    view.setUint32(totalLength - 8, bitLenLow, true);
-    view.setUint32(totalLength - 4, bitLenHigh, true);
+    const tailView = new DataView(tail.buffer);
+    tailView.setUint32(tailLength - 8, bitLenLow, true);
+    tailView.setUint32(tailLength - 4, bitLenHigh, true);
 
     let a0 = 0x67452301;
     let b0 = 0xefcdab89;
@@ -95,7 +97,7 @@ export function computeMd5(bytes: Uint8Array): string {
 
     const words = new Uint32Array(16);
 
-    for (let offset = 0; offset < totalLength; offset += 64) {
+    const processBlock = (view: DataView, offset: number) => {
         for (let i = 0; i < 16; i += 1) {
             words[i] = view.getUint32(offset + i * 4, true);
         }
@@ -135,6 +137,17 @@ export function computeMd5(bytes: Uint8Array): string {
         b0 = (b0 + b) >>> 0;
         c0 = (c0 + c) >>> 0;
         d0 = (d0 + d) >>> 0;
+    };
+
+    if (fullBytes > 0) {
+        const inputView = new DataView(bytes.buffer, bytes.byteOffset, fullBytes);
+        for (let offset = 0; offset < fullBytes; offset += 64) {
+            processBlock(inputView, offset);
+        }
+    }
+
+    for (let offset = 0; offset < tailLength; offset += 64) {
+        processBlock(tailView, offset);
     }
 
     return (
@@ -153,9 +166,11 @@ export async function computeWebCryptoHash(
     if (typeof globalThis.crypto === "undefined" || !globalThis.crypto.subtle) {
         throw new Error("Web Crypto API is unavailable in this environment");
     }
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    const digest = await globalThis.crypto.subtle.digest(algorithm, copy);
+    const source: Uint8Array<ArrayBuffer> =
+        bytes.buffer instanceof ArrayBuffer
+            ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+            : new Uint8Array(bytes);
+    const digest = await globalThis.crypto.subtle.digest(algorithm, source);
     return bytesToHex(new Uint8Array(digest));
 }
 
@@ -195,11 +210,8 @@ export function verifyExpectedChecksum(
     digests: HashDigestMap | null | undefined,
 ): ChecksumVerification {
     const normalized = expected.trim().replace(/\s+/g, "").toLowerCase();
-    if (!normalized) {
+    if (!normalized || !digests) {
         return { status: "empty", matchedAlgorithm: null };
-    }
-    if (!digests) {
-        return { status: "mismatch", matchedAlgorithm: null };
     }
 
     for (const algorithm of HASH_ALGORITHMS) {

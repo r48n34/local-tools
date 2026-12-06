@@ -65,8 +65,7 @@ export async function compressVideo(
         }
         if (exitCode !== 0) {
             throw new Error(
-                describeFfmpegFailure(engine.logs) ??
-                    "FFmpeg could not finish this compression.",
+                describeFfmpegFailure(engine.logs) ?? "FFmpeg could not finish this compression.",
             );
         }
 

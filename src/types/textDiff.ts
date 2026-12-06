@@ -16,6 +16,8 @@ export interface InlineSegment {
 export interface DiffLine {
     type: DiffLineType;
     value: string;
+    /** Original side text for equal lines when comparison options (e.g. ignoreCase) are enabled. */
+    oldValue?: string;
     oldLineNumber: number | null;
     newLineNumber: number | null;
 }

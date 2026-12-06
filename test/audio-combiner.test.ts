@@ -219,4 +219,12 @@ test("buildAudioCombineCommand validates inputs and rejects invalid configuratio
             ),
         /at least 0\.1 seconds/,
     );
+
+    // Untrimmed very short clips (< 0.1s) should still combine cleanly
+    const shortArgs = buildAudioCombineCommand(
+        [clip({ inputPath: "/input/sfx.wav", duration: 0.05, trimStart: 0, trimEnd: 0.05 })],
+        baseSettings(),
+        "/combined.mp3",
+    );
+    assert.ok(shortArgs.includes("/input/sfx.wav"));
 });

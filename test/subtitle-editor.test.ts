@@ -84,6 +84,20 @@ describe("subtitleParser & subtitleFfmpeg", () => {
         const replaced = replaceInCues(fixed, "hello", "Hi");
         assert.equal(replaced.count, 2);
         assert.equal(replaced.cues[0].text, "Hi world");
+
+        // Special $ patterns in replacement text must be treated literally
+        const dollarReplaced = replaceInCues(fixed, "Hello", "$& $$100");
+        assert.equal(dollarReplaced.cues[0].text, "$& $$100 world");
+
+        // Whitespace-only blank separator lines split cues cleanly
+        const spacedSrt = `1\n00:00:01,000 --> 00:00:02,000\nFirst\n   \n2\n00:00:03,000 --> 00:00:04,000\nSecond`;
+        assert.equal(parseSrt(spacedSrt).length, 2);
+
+        // Blank lines and --> inside cue text are sanitized on export
+        const messyCue = [{ id: "1", startMs: 0, endMs: 2000, text: "Line 1\n\nLine 2 --> end" }];
+        assert.equal(parseSrt(serializeSrt(messyCue)).length, 1);
+        assert.ok(!serializeVtt(messyCue).includes("Line 2 --> end"));
+        assert.ok(serializeVtt(messyCue).includes("Line 2 --&gt; end"));
     });
 
     test("parses embedded subtitle tracks and builds extract/mux FFmpeg commands", () => {

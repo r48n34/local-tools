@@ -45,7 +45,20 @@ export async function detectAudioSilences(
 
     callbacks.onPhase("loading");
     callbacks.onProgress(5);
-    const engine = await createMediaEngine({ files: [file], signal });
+    const silenceLogs: string[] = [];
+    let collectingSilence = false;
+    const engine = await createMediaEngine({
+        files: [file],
+        signal,
+        onLog: (line) => {
+            if (
+                collectingSilence &&
+                (line.includes("silence_start:") || line.includes("silence_end:"))
+            ) {
+                silenceLogs.push(line);
+            }
+        },
+    });
 
     try {
         const inputPath = engine.inputPaths[0];
@@ -70,12 +83,15 @@ export async function detectAudioSilences(
         callbacks.onPhase("analyzing");
         callbacks.onDetail?.("Scanning audio for silent gaps…");
         engine.clearLogs();
+        silenceLogs.length = 0;
+        collectingSilence = true;
 
         const command = buildSilenceDetectCommand(inputPath, options);
         const exitCode = await engine.run(command, {
             duration,
             onProgress: (ratio) => callbacks.onProgress(10 + ratio * 85),
         });
+        collectingSilence = false;
 
         if (signal.aborted) {
             throw abortError();
@@ -85,7 +101,11 @@ export async function detectAudioSilences(
             throw new Error(reason ?? "Could not analyze silence in this audio file.");
         }
 
-        const segments = parseSilenceDetectLogs(engine.logs, duration, options.minSegmentSec);
+        const segments = parseSilenceDetectLogs(
+            silenceLogs.length > 0 ? silenceLogs : engine.logs,
+            duration,
+            options.minSegmentSec,
+        );
         callbacks.onProgress(100);
         return { duration, segments };
     } finally {

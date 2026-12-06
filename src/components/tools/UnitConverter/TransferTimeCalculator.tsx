@@ -23,14 +23,23 @@ import {
 const dataUnits = getUnitCategory("data").units.filter((u) => u.id !== "bit");
 
 function TransferTimeCalculator() {
-    const [fileSize, setFileSize] = useState<number>(10);
+    const [fileSize, setFileSize] = useState<number | string>(10);
     const [sizeUnit, setSizeUnit] = useState<string>("GB");
-    const [speed, setSpeed] = useState<number>(100);
+    const [speed, setSpeed] = useState<number | string>(100);
     const [speedUnit, setSpeedUnit] = useState<TransferSpeedUnitId>("mbps");
 
+    const numericFileSize =
+        typeof fileSize === "number"
+            ? fileSize
+            : fileSize.trim() === ""
+              ? Number.NaN
+              : Number(fileSize);
+    const numericSpeed =
+        typeof speed === "number" ? speed : speed.trim() === "" ? Number.NaN : Number(speed);
+
     const estimate = useMemo(
-        () => estimateTransferTime(fileSize, sizeUnit, speed, speedUnit),
-        [fileSize, sizeUnit, speed, speedUnit],
+        () => estimateTransferTime(numericFileSize, sizeUnit, numericSpeed, speedUnit),
+        [numericFileSize, sizeUnit, numericSpeed, speedUnit],
     );
 
     return (
@@ -44,10 +53,7 @@ function TransferTimeCalculator() {
                                 value={fileSize}
                                 min={0}
                                 decimalScale={4}
-                                onChange={(val) => {
-                                    const num = Number(val);
-                                    setFileSize(Number.isFinite(num) ? num : 0);
-                                }}
+                                onChange={setFileSize}
                                 style={{ flex: 1 }}
                             />
                             <Select
@@ -69,10 +75,7 @@ function TransferTimeCalculator() {
                                 value={speed}
                                 min={0.001}
                                 decimalScale={4}
-                                onChange={(val) => {
-                                    const num = Number(val);
-                                    setSpeed(Number.isFinite(num) ? num : 0);
-                                }}
+                                onChange={setSpeed}
                                 style={{ flex: 1 }}
                             />
                             <Select

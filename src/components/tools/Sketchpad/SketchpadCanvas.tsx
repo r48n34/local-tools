@@ -45,7 +45,8 @@ function SketchpadCanvas({
     const [draftElement, setDraftElement] = useState<SketchElement | null>(null);
     const [pendingTextPos, setPendingTextPos] = useState<SketchPoint | null>(null);
     const [textInput, setTextInput] = useState("");
-    const isDrawingRef = useRef(false);
+    const activePointerIdRef = useRef<number | null>(null);
+    const draftElementRef = useRef<SketchElement | null>(null);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -93,78 +94,90 @@ function SketchpadCanvas({
             return;
         }
 
+        if (activePointerIdRef.current !== null) {
+            return;
+        }
         event.currentTarget.setPointerCapture(event.pointerId);
-        isDrawingRef.current = true;
+        activePointerIdRef.current = event.pointerId;
 
+        let nextDraft: SketchElement;
         if (tool === "pen" || tool === "highlighter" || tool === "eraser") {
-            setDraftElement({
+            nextDraft = {
                 id: makeId(),
                 kind: tool,
                 color,
                 strokeWidth: tool === "highlighter" ? Math.max(12, strokeWidth * 2.5) : strokeWidth,
                 opacity: tool === "highlighter" ? 0.38 : 1,
                 points: [point],
-            });
-            return;
-        }
-
-        if (tool === "pixelate") {
-            setDraftElement({
+            };
+        } else if (tool === "pixelate") {
+            nextDraft = {
                 id: makeId(),
                 kind: "pixelate",
                 start: point,
                 end: point,
                 blockSize: Math.max(8, strokeWidth * 2),
-            });
-            return;
+            };
+        } else {
+            nextDraft = {
+                id: makeId(),
+                kind: tool,
+                color,
+                strokeWidth,
+                opacity: 1,
+                start: point,
+                end: point,
+                filled,
+            };
         }
 
-        setDraftElement({
-            id: makeId(),
-            kind: tool,
-            color,
-            strokeWidth,
-            opacity: 1,
-            start: point,
-            end: point,
-            filled,
-        });
+        draftElementRef.current = nextDraft;
+        setDraftElement(nextDraft);
     };
 
     const handlePointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-        if (!isDrawingRef.current) {
+        if (activePointerIdRef.current !== event.pointerId) {
+            return;
+        }
+        const current = draftElementRef.current;
+        if (!current) {
             return;
         }
         const point = getCanvasPoint(event);
-        setDraftElement((current) => {
-            if (!current) {
-                return null;
-            }
-            if (
-                current.kind === "pen" ||
-                current.kind === "highlighter" ||
-                current.kind === "eraser"
-            ) {
-                return { ...current, points: [...current.points, point] };
-            }
-            if (current.kind === "pixelate") {
-                return { ...current, end: point };
-            }
-            if (current.kind === "text") {
-                return current;
-            }
-            return { ...current, end: point };
-        });
+        let updated: SketchElement;
+        switch (current.kind) {
+            case "pen":
+            case "highlighter":
+            case "eraser":
+                updated = { ...current, points: [...current.points, point] };
+                break;
+            case "pixelate":
+                updated = { ...current, end: point };
+                break;
+            case "text":
+                updated = current;
+                break;
+            case "line":
+            case "arrow":
+            case "rect":
+            case "ellipse":
+                updated = { ...current, end: point };
+                break;
+        }
+        draftElementRef.current = updated;
+        setDraftElement(updated);
     };
 
-    const finishDrawing = () => {
-        if (!isDrawingRef.current) {
+    const finishDrawing = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+        if (activePointerIdRef.current !== event.pointerId) {
             return;
         }
-        isDrawingRef.current = false;
-        if (draftElement) {
-            onCommitElement(draftElement);
-            setDraftElement(null);
+        activePointerIdRef.current = null;
+        const committed = draftElementRef.current;
+        draftElementRef.current = null;
+        setDraftElement(null);
+        if (committed) {
+            onCommitElement(committed);
         }
     };
 

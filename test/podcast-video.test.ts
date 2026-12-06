@@ -32,6 +32,7 @@ describe("podcastVideoUtils", () => {
             audioPath: "/input/input-1.mp3",
             outputPath: "/out.mp4",
             hasCover: true,
+            duration: 12.5,
             settings: {
                 ...DEFAULT_PODCAST_SETTINGS,
                 visualizer: "none",
@@ -39,6 +40,8 @@ describe("podcastVideoUtils", () => {
         });
 
         assert.ok(cmd.includes("stillimage"));
+        assert.ok(cmd.includes("-t"));
+        assert.ok(cmd.includes("12.5"));
         assert.ok(cmd.includes("-shortest"));
         assert.ok(!cmd.includes("-filter_complex"));
     });
@@ -77,7 +80,7 @@ describe("podcastVideoUtils", () => {
         });
         const fcBarsIdx = bars.indexOf("-filter_complex");
         assert.ok(fcBarsIdx > -1);
-        assert.ok(bars[fcBarsIdx + 1].includes("showfreqs="));
+        assert.ok(bars[fcBarsIdx + 1].includes("aformat=channel_layouts=mono,showfreqs="));
         assert.ok(bars[fcBarsIdx + 1].includes("colorkey=0x000000"));
     });
 

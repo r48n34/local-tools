@@ -75,7 +75,11 @@ function VideoTrimControls({ src, duration, value, onChange, disabled }: VideoTr
                         size="compact-sm"
                         variant="subtle"
                         leftSection={
-                            previewing ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />
+                            previewing ? (
+                                <IconPlayerPause size={14} />
+                            ) : (
+                                <IconPlayerPlay size={14} />
+                            )
                         }
                         onClick={togglePreview}
                         disabled={disabled || duration <= 0}

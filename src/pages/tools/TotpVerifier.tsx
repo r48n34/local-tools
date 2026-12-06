@@ -47,6 +47,7 @@ function TotpVerifier() {
     const [algorithm, setAlgorithm] = useState<TotpAlgorithm>(DEFAULT_TOTP_ALGORITHM);
     const [digits, setDigits] = useState<TotpDigits>(DEFAULT_TOTP_DIGITS);
     const [period, setPeriod] = useState<number>(DEFAULT_TOTP_PERIOD);
+    const [periodInput, setPeriodInput] = useState<number | string>(DEFAULT_TOTP_PERIOD);
 
     const [nowMs, setNowMs] = useState(() => Date.now());
     const [windowCodes, setWindowCodes] = useState<TotpWindowCodes | null>(null);
@@ -54,7 +55,8 @@ function TotpVerifier() {
     const [verifyInput, setVerifyInput] = useState("");
 
     useEffect(() => {
-        if (!secretInput.trim()) {
+        const trimmed = secretInput.trim();
+        if (!trimmed || trimmed.toLowerCase().startsWith("otpauth://")) {
             return;
         }
         const timer = window.setInterval(() => {
@@ -69,6 +71,10 @@ function TotpVerifier() {
         if (!trimmed) {
             setWindowCodes(null);
             setError(null);
+            return;
+        }
+        if (trimmed.toLowerCase().startsWith("otpauth://")) {
+            setWindowCodes(null);
             return;
         }
 
@@ -101,6 +107,7 @@ function TotpVerifier() {
                 setAlgorithm(parsed.algorithm);
                 setDigits(parsed.digits);
                 setPeriod(parsed.period);
+                setPeriodInput(parsed.period);
                 setNowMs(Date.now());
                 setError(null);
                 toast.success("Imported parameters from otpauth:// URI");
@@ -123,6 +130,7 @@ function TotpVerifier() {
         setAlgorithm(DEFAULT_TOTP_ALGORITHM);
         setDigits(DEFAULT_TOTP_DIGITS);
         setPeriod(DEFAULT_TOTP_PERIOD);
+        setPeriodInput(DEFAULT_TOTP_PERIOD);
         setNowMs(Date.now());
         toast.success("Generated a 160-bit Base32 test secret");
     };
@@ -237,16 +245,22 @@ function TotpVerifier() {
 
                                 <NumberInput
                                     label="Period (seconds)"
-                                    value={period}
+                                    value={periodInput}
                                     min={5}
                                     max={300}
                                     step={5}
                                     onChange={(val) => {
+                                        setPeriodInput(val);
                                         const numeric = Number(val);
-                                        if (Number.isFinite(numeric) && numeric >= 5) {
+                                        if (
+                                            val !== "" &&
+                                            Number.isFinite(numeric) &&
+                                            numeric >= 5
+                                        ) {
                                             setPeriod(Math.min(300, Math.round(numeric)));
                                         }
                                     }}
+                                    onBlur={() => setPeriodInput(period)}
                                 />
                             </Group>
                         </Stack>

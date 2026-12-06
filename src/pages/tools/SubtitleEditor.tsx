@@ -101,7 +101,7 @@ function SubtitleEditor() {
     const [muxContainer, setMuxContainer] = useState<SubtitleMuxContainer>("mkv");
 
     // Timing & search controls
-    const [shiftMs, setShiftMs] = useState(0);
+    const [shiftMs, setShiftMs] = useState<number | string>(0);
     const [scaleFactor, setScaleFactor] = useState<string>(FPS_PRESETS[0].value);
     const [searchText, setSearchText] = useState("");
     const [replaceText, setReplaceText] = useState("");
@@ -158,14 +158,22 @@ function SubtitleEditor() {
         if (!picked) {
             return;
         }
-        const text = await picked.text();
-        const parsed = parseSubtitles(text, undefined, picked.name);
-        setCues(parsed.cues);
-        setFileName(picked.name);
-        setError(null);
-        toast.success(
-            `Loaded ${parsed.cues.length} cue${parsed.cues.length === 1 ? "" : "s"} (${parsed.format.toUpperCase()})`,
-        );
+        try {
+            const text = await picked.text();
+            const parsed = parseSubtitles(text, undefined, picked.name);
+            if (parsed.cues.length === 0) {
+                toast.error("No valid SRT, VTT, or ASS cues found in this file.");
+                return;
+            }
+            setCues(parsed.cues);
+            setFileName(picked.name);
+            setError(null);
+            toast.success(
+                `Loaded ${parsed.cues.length} cue${parsed.cues.length === 1 ? "" : "s"} (${parsed.format.toUpperCase()})`,
+            );
+        } catch {
+            toast.error("Could not read the selected subtitle file.");
+        }
     };
 
     const handleImportPaste = () => {
@@ -401,12 +409,17 @@ function SubtitleEditor() {
         toast.success(`Downloaded ${format.toUpperCase()}`);
     };
 
+    const numericShiftMs =
+        typeof shiftMs === "number" ? shiftMs : shiftMs.trim() === "" ? 0 : Number(shiftMs);
+
     const handleApplyShift = () => {
-        if (!shiftMs || cues.length === 0) {
+        if (!Number.isFinite(numericShiftMs) || numericShiftMs === 0 || cues.length === 0) {
             return;
         }
-        setCues((curr) => shiftCues(curr, shiftMs));
-        toast.success(`Shifted all cues by ${shiftMs > 0 ? `+${shiftMs}` : shiftMs} ms`);
+        setCues((curr) => shiftCues(curr, numericShiftMs));
+        toast.success(
+            `Shifted all cues by ${numericShiftMs > 0 ? `+${numericShiftMs}` : numericShiftMs} ms`,
+        );
     };
 
     const handleApplyScale = () => {
@@ -669,9 +682,7 @@ function SubtitleEditor() {
                                             label="Shift all cues (ms)"
                                             description="e.g. +1500 or -500"
                                             value={shiftMs}
-                                            onChange={(val) =>
-                                                typeof val === "number" && setShiftMs(val)
-                                            }
+                                            onChange={setShiftMs}
                                             step={100}
                                             style={{ flex: 1 }}
                                         />
@@ -680,7 +691,11 @@ function SubtitleEditor() {
                                             variant="light"
                                             leftSection={<IconClock size={14} />}
                                             onClick={handleApplyShift}
-                                            disabled={cues.length === 0 || shiftMs === 0}
+                                            disabled={
+                                                cues.length === 0 ||
+                                                !Number.isFinite(numericShiftMs) ||
+                                                numericShiftMs === 0
+                                            }
                                         >
                                             Shift
                                         </Button>

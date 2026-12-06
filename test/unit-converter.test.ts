@@ -44,6 +44,10 @@ describe("unitConverter", () => {
 
         assert.equal(formatUnitValue(-0), "0");
         assert.equal(formatUnitValue(Number.NaN), "—");
+        // Small non-zero values like 1 B -> PiB (~8.88e-16) must not collapse to "0"
+        const byteToPib = convertUnit(1, "data", "B", "PiB");
+        assert.notEqual(formatUnitValue(byteToPib), "0");
+        assert.ok(formatUnitValue(byteToPib).includes("e-16"));
     });
 
     test("estimateTransferTime computes ideal and realistic durations", () => {
@@ -55,7 +59,10 @@ describe("unitConverter", () => {
         assert.ok(estimate.practicalSeconds > estimate.idealSeconds);
 
         assert.equal(estimateTransferTime(1, "GB", 0, "mbps"), null);
+        assert.equal(formatTransferDuration(0.00008), "< 1 ms");
         assert.equal(formatTransferDuration(0.25), "250 ms");
+        assert.equal(formatTransferDuration(0.9996), "1s");
+        assert.equal(formatTransferDuration(59.96), "1m");
         assert.equal(formatTransferDuration(3665), "1h 1m 5s");
     });
 });

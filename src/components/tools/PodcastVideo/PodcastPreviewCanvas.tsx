@@ -1,7 +1,27 @@
 import { Box } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import type { PodcastVideoSettings } from "../../../types/podcastVideo";
-import { ASPECT_PRESETS, computePodcastLayout } from "../../../utils/podcastVideoUtils";
+import {
+    ASPECT_PRESETS,
+    computePodcastLayout,
+    DEFAULT_PODCAST_SETTINGS,
+} from "../../../utils/podcastVideoUtils";
+
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+function safeCanvasColor(color: string, fallback: string): string {
+    const trimmed = color.trim();
+    if (!trimmed) {
+        return fallback;
+    }
+    if (HEX_COLOR_RE.test(trimmed)) {
+        return trimmed;
+    }
+    if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+        return CSS.supports("color", trimmed) ? trimmed : fallback;
+    }
+    return fallback;
+}
 
 interface PodcastPreviewCanvasProps {
     settings: PodcastVideoSettings;
@@ -51,12 +71,24 @@ export function drawPodcastFrame(
         ctx.restore();
     } else if (settings.backgroundStyle === "gradient") {
         const grad = ctx.createLinearGradient(0, 0, width, height);
-        grad.addColorStop(0, settings.backgroundColor);
-        grad.addColorStop(1, settings.backgroundSecondaryColor);
+        grad.addColorStop(
+            0,
+            safeCanvasColor(settings.backgroundColor, DEFAULT_PODCAST_SETTINGS.backgroundColor),
+        );
+        grad.addColorStop(
+            1,
+            safeCanvasColor(
+                settings.backgroundSecondaryColor,
+                DEFAULT_PODCAST_SETTINGS.backgroundSecondaryColor,
+            ),
+        );
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
     } else {
-        ctx.fillStyle = settings.backgroundColor;
+        ctx.fillStyle = safeCanvasColor(
+            settings.backgroundColor,
+            DEFAULT_PODCAST_SETTINGS.backgroundColor,
+        );
         ctx.fillRect(0, 0, width, height);
     }
 

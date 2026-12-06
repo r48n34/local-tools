@@ -97,9 +97,17 @@ function AudioConverter() {
         () => items.reduce((sum, item) => sum + item.size, 0),
         [items],
     );
+    const totalConvertedOriginalBytes = useMemo(
+        () => results.reduce((sum, item) => sum + item.originalSize, 0),
+        [results],
+    );
     const totalConvertedBytes = useMemo(
         () => results.reduce((sum, item) => sum + item.blob.size, 0),
         [results],
+    );
+    const totalConvertedSavings = useMemo(
+        () => computeSizeSavings(totalConvertedOriginalBytes, totalConvertedBytes),
+        [totalConvertedOriginalBytes, totalConvertedBytes],
     );
 
     const revokeResults = (list: ConvertedResultView[]) => {
@@ -492,12 +500,11 @@ function AudioConverter() {
                                 <div>
                                     <Text fw={600}>Converted files ({results.length})</Text>
                                     <Text size="xs" c="dimmed">
-                                        {formatFileSize(totalOriginalBytes)} →{" "}
+                                        {formatFileSize(totalConvertedOriginalBytes)} →{" "}
                                         {formatFileSize(totalConvertedBytes)} (
-                                        {computeSizeSavings(totalOriginalBytes, totalConvertedBytes)
-                                            .percentSaved >= 0
-                                            ? `${computeSizeSavings(totalOriginalBytes, totalConvertedBytes).percentSaved}% smaller`
-                                            : `${Math.abs(computeSizeSavings(totalOriginalBytes, totalConvertedBytes).percentSaved)}% larger`}
+                                        {totalConvertedSavings.percentSaved >= 0
+                                            ? `${totalConvertedSavings.percentSaved}% smaller`
+                                            : `${Math.abs(totalConvertedSavings.percentSaved)}% larger`}
                                         )
                                     </Text>
                                 </div>

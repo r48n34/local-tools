@@ -1,4 +1,4 @@
-import type { VoiceTrimRange } from "../types/voiceRecorder";
+import type { MicrophoneDevice, VoiceTrimRange } from "../types/voiceRecorder";
 
 const RECORDING_MIME_CANDIDATES = [
     "audio/webm;codecs=opus",
@@ -218,6 +218,37 @@ export function formatRecordingClock(seconds: number): string {
     }
 
     return `${mm}:${ss}.${decimal}`;
+}
+
+/**
+ * Filters enumerated browser media devices to a specific kind, skipping entries
+ * without a usable deviceId (which browsers return before permission is granted)
+ * and deduplicating repeated deviceIds so Mantine Select never receives duplicates.
+ */
+export function normalizeMediaDevices(
+    devices: readonly Pick<MediaDeviceInfo, "kind" | "deviceId" | "label">[],
+    kind: "audioinput" | "videoinput",
+    fallbackPrefix: string,
+): MicrophoneDevice[] {
+    const seen = new Set<string>();
+    const options: MicrophoneDevice[] = [];
+
+    for (const device of devices) {
+        if (device.kind !== kind) {
+            continue;
+        }
+        const deviceId = device.deviceId;
+        if (!deviceId || !deviceId.trim() || seen.has(deviceId)) {
+            continue;
+        }
+        seen.add(deviceId);
+        options.push({
+            deviceId,
+            label: device.label.trim() || `${fallbackPrefix} ${options.length + 1}`,
+        });
+    }
+
+    return options;
 }
 
 /** Generates a timestamped filename for downloaded voice clips. */

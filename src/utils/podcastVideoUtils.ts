@@ -145,10 +145,11 @@ export interface PodcastCommandOptions {
     outputPath: string;
     settings: PodcastVideoSettings;
     hasCover: boolean;
+    duration?: number;
 }
 
 export function buildPodcastVideoCommand(options: PodcastCommandOptions): string[] {
-    const { backgroundPath, audioPath, outputPath, settings, hasCover } = options;
+    const { backgroundPath, audioPath, outputPath, settings, hasCover, duration } = options;
     if (!backgroundPath || !audioPath || !outputPath) {
         throw new Error("Background, audio, and output paths are required");
     }
@@ -178,6 +179,11 @@ export function buildPodcastVideoCommand(options: PodcastCommandOptions): string
     audioInputArgs.push("-i", audioPath);
 
     if (settings.visualizer === "none") {
+        const staticDuration = hasTrim
+            ? settings.trimEnd! - settings.trimStart!
+            : typeof duration === "number" && Number.isFinite(duration) && duration > 0
+              ? duration
+              : null;
         return [
             "-loop",
             "1",
@@ -204,6 +210,7 @@ export function buildPodcastVideoCommand(options: PodcastCommandOptions): string
             "aac",
             "-b:a",
             "192k",
+            ...(staticDuration !== null ? ["-t", decimal(staticDuration)] : []),
             "-shortest",
             "-movflags",
             "+faststart",
@@ -218,7 +225,7 @@ export function buildPodcastVideoCommand(options: PodcastCommandOptions): string
     const vizFilter =
         settings.visualizer === "waveform"
             ? `[1:a]showwaves=s=${viz.width}x${viz.height}:mode=cline:rate=25:colors=${hexColor},format=rgba[viz]`
-            : `[1:a]showfreqs=s=${viz.width}x${viz.height}:mode=bar:fscale=log:ascale=sqrt:colors=${hexColor},format=rgba,colorkey=0x000000:0.08:0.1[viz]`;
+            : `[1:a]aformat=channel_layouts=mono,showfreqs=s=${viz.width}x${viz.height}:mode=bar:fscale=log:ascale=sqrt:colors=${hexColor},format=rgba,colorkey=0x000000:0.08:0.1[viz]`;
 
     const filterComplex = `${vizFilter};[0:v][viz]overlay=x=${viz.x}:y=${viz.y}:shortest=1,format=yuv420p[vout]`;
 

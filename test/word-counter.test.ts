@@ -26,6 +26,13 @@ describe("wordCounter", () => {
 
         const cjk = analyzeText("你好世界 test");
         assert.equal(cjk.words, 5); // 4 Han chars + 1 English word
+
+        // Mixed ASCII/digits + CJK without spaces should split cleanly
+        assert.equal(analyzeText("2026年12月6日").words, 6);
+        assert.equal(analyzeText("AI技术很好用").words, 6);
+
+        // CJK sentences without spaces after fullwidth punctuation
+        assert.equal(analyzeText("今天天气很好。我们去公园吧！你觉得呢？").sentences, 3);
     });
 
     test("formatDurationLabel formats seconds, minutes, and hours cleanly", () => {

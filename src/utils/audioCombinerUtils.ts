@@ -266,7 +266,7 @@ export function buildAudioCombineCommand(
         if (start < 0) {
             throw new Error("Clip trim start cannot be negative");
         }
-        if (clip.trimEnd !== null) {
+        if (clip.trimEnd !== null && isClipTrimmed(clip)) {
             if (!Number.isFinite(clip.trimEnd) || clip.trimEnd - start < MIN_CLIP_TRIM_DURATION) {
                 throw new Error("A trim range of at least 0.1 seconds is required");
             }

@@ -85,6 +85,7 @@ function FileEncryptor() {
 
     const handleModeChange = (next: string) => {
         setMode(next as CryptoMode);
+        setTextOutput("");
         setTextError(null);
         setFileError(null);
         setFileResult(null);
@@ -491,7 +492,7 @@ function FileEncryptor() {
                                             </Text>
                                             <Text size="sm" c="dimmed" inline mt={6}>
                                                 {mode === "encrypt"
-                                                    ? "Outputs a portable .enc file with encrypted filename metadata"
+                                                    ? "Outputs a portable .enc file with authenticated filename metadata"
                                                     : "Drop a .enc file created by Local Tools to restore the original file"}
                                             </Text>
                                         </div>

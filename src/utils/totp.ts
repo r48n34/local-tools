@@ -144,10 +144,27 @@ export function parseOtpAuthUri(rawUri: string): ParsedOtpAuthUri {
     // Validate Base32 secret immediately.
     decodeBase32(secret);
 
-    const rawLabel = decodeURIComponent(url.pathname.replace(/^\/+/, ""));
-    const colonIndex = rawLabel.indexOf(":");
-    const labelIssuer = colonIndex !== -1 ? rawLabel.slice(0, colonIndex).trim() : "";
-    const account = (colonIndex !== -1 ? rawLabel.slice(colonIndex + 1) : rawLabel).trim();
+    const rawPath = url.pathname.replace(/^\/+/, "");
+    const decodeSegment = (segment: string): string => {
+        try {
+            return decodeURIComponent(segment);
+        } catch {
+            throw new Error("Invalid percent-encoding in otpauth:// URI label.");
+        }
+    };
+
+    let labelIssuer = "";
+    let account = "";
+    const literalColon = rawPath.indexOf(":");
+    if (literalColon !== -1) {
+        labelIssuer = decodeSegment(rawPath.slice(0, literalColon)).trim();
+        account = decodeSegment(rawPath.slice(literalColon + 1)).trim();
+    } else {
+        const decodedLabel = decodeSegment(rawPath);
+        const colonIndex = decodedLabel.indexOf(":");
+        labelIssuer = colonIndex !== -1 ? decodedLabel.slice(0, colonIndex).trim() : "";
+        account = (colonIndex !== -1 ? decodedLabel.slice(colonIndex + 1) : decodedLabel).trim();
+    }
     const issuer = (url.searchParams.get("issuer") ?? labelIssuer).trim();
 
     const algorithm = normalizeTotpAlgorithm(url.searchParams.get("algorithm"));

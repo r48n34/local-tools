@@ -10,6 +10,8 @@ import {
     buildAudioCombineCommand,
     estimateCombinedDuration,
     getCombinedAudioFileName,
+    isClipTrimmed,
+    MIN_CLIP_TRIM_DURATION,
 } from "./audioCombinerUtils.ts";
 import { createMediaEngine } from "./ffmpegEngine.ts";
 import { MAX_MEDIA_FILE_SIZE } from "./mediaFiles.ts";
@@ -87,15 +89,25 @@ export async function combineAudioClips(
             }
 
             const probedDuration = info.duration ?? clip.duration;
-            const trimEnd =
+            let trimStart = clip.trimStart;
+            let trimEnd =
                 clip.trimEnd !== null && probedDuration !== null
                     ? Math.min(clip.trimEnd, probedDuration)
                     : clip.trimEnd;
 
+            if (probedDuration !== null && trimEnd !== null) {
+                if (!isClipTrimmed(clip)) {
+                    trimStart = 0;
+                    trimEnd = probedDuration;
+                } else if (trimEnd - trimStart < MIN_CLIP_TRIM_DURATION) {
+                    trimStart = Math.max(0, trimEnd - MIN_CLIP_TRIM_DURATION);
+                }
+            }
+
             inputClips.push({
                 inputPath,
                 duration: probedDuration,
-                trimStart: clip.trimStart,
+                trimStart,
                 trimEnd,
             });
             callbacks.onProgress(Math.round(((index + 1) / clips.length) * 15));

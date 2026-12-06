@@ -241,15 +241,17 @@ export function buildEnhancerFilterChain(settings: AudioEnhancerSettings): strin
         );
     }
 
+    if (settings.normalizeMode === "loudnorm") {
+        // loudnorm internally upsamples to 192 kHz; resample back to 48 kHz to avoid bloated WAV/FLAC files.
+        filters.push("loudnorm=I=-16:TP=-1.5:LRA=11", "aresample=48000");
+    } else if (settings.normalizeMode === "dynaudnorm") {
+        filters.push("dynaudnorm=f=150:g=15");
+    }
+
+    // Apply manual gain after loudness normalization so the gain slider still takes effect.
     if (Math.abs(settings.gainDb) >= 0.25) {
         const gain = Math.min(24, Math.max(-18, settings.gainDb));
         filters.push(`volume=${decimal(gain)}dB`);
-    }
-
-    if (settings.normalizeMode === "loudnorm") {
-        filters.push("loudnorm=I=-16:TP=-1.5:LRA=11");
-    } else if (settings.normalizeMode === "dynaudnorm") {
-        filters.push("dynaudnorm=f=150:g=15");
     }
 
     if (settings.limiter) {

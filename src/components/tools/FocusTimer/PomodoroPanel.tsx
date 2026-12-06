@@ -53,6 +53,18 @@ function makeSessionId(): string {
 function PomodoroPanel({ onActiveTitleChange }: PomodoroPanelProps) {
     const initialState = useMemo(() => loadFocusTimerState(), []);
     const [settings, setSettings] = useState<PomodoroSettings>(initialState.settings);
+    const [focusMinutesInput, setFocusMinutesInput] = useState<number | string>(
+        initialState.settings.focusMinutes,
+    );
+    const [shortBreakInput, setShortBreakInput] = useState<number | string>(
+        initialState.settings.shortBreakMinutes,
+    );
+    const [longBreakInput, setLongBreakInput] = useState<number | string>(
+        initialState.settings.longBreakMinutes,
+    );
+    const [roundsInput, setRoundsInput] = useState<number | string>(
+        initialState.settings.roundsBeforeLongBreak,
+    );
     const [sessions, setSessions] = useState<FocusSessionEntry[]>(initialState.sessions);
 
     const [phase, setPhase] = useState<PomodoroPhase>("focus");
@@ -182,13 +194,11 @@ function PomodoroPanel({ onActiveTitleChange }: PomodoroPanelProps) {
     };
 
     const updateSettings = (patch: Partial<PomodoroSettings>) => {
-        setSettings((prev) => {
-            const next = { ...prev, ...patch };
-            if (!running) {
-                setRemainingMs(getPhaseDurationMs(phase, next));
-            }
-            return next;
-        });
+        const next = { ...settings, ...patch };
+        setSettings(next);
+        if (!running && getPhaseDurationMs(phase, next) !== getPhaseDurationMs(phase, settings)) {
+            setRemainingMs(getPhaseDurationMs(phase, next));
+        }
     };
 
     const totalPhaseMs = getPhaseDurationMs(phase, settings);
@@ -339,57 +349,65 @@ function PomodoroPanel({ onActiveTitleChange }: PomodoroPanelProps) {
                                 label="Focus (min)"
                                 min={1}
                                 max={180}
-                                value={settings.focusMinutes}
+                                value={focusMinutesInput}
                                 onChange={(val) => {
+                                    setFocusMinutesInput(val);
                                     const num = Number(val);
-                                    if (Number.isFinite(num) && num >= 1) {
+                                    if (val !== "" && Number.isFinite(num) && num >= 1) {
                                         updateSettings({
                                             focusMinutes: Math.min(180, Math.round(num)),
                                         });
                                     }
                                 }}
+                                onBlur={() => setFocusMinutesInput(settings.focusMinutes)}
                             />
                             <NumberInput
                                 label="Short break (min)"
                                 min={1}
                                 max={60}
-                                value={settings.shortBreakMinutes}
+                                value={shortBreakInput}
                                 onChange={(val) => {
+                                    setShortBreakInput(val);
                                     const num = Number(val);
-                                    if (Number.isFinite(num) && num >= 1) {
+                                    if (val !== "" && Number.isFinite(num) && num >= 1) {
                                         updateSettings({
                                             shortBreakMinutes: Math.min(60, Math.round(num)),
                                         });
                                     }
                                 }}
+                                onBlur={() => setShortBreakInput(settings.shortBreakMinutes)}
                             />
                             <NumberInput
                                 label="Long break (min)"
                                 min={1}
                                 max={120}
-                                value={settings.longBreakMinutes}
+                                value={longBreakInput}
                                 onChange={(val) => {
+                                    setLongBreakInput(val);
                                     const num = Number(val);
-                                    if (Number.isFinite(num) && num >= 1) {
+                                    if (val !== "" && Number.isFinite(num) && num >= 1) {
                                         updateSettings({
                                             longBreakMinutes: Math.min(120, Math.round(num)),
                                         });
                                     }
                                 }}
+                                onBlur={() => setLongBreakInput(settings.longBreakMinutes)}
                             />
                             <NumberInput
                                 label="Rounds / cycle"
                                 min={1}
                                 max={12}
-                                value={settings.roundsBeforeLongBreak}
+                                value={roundsInput}
                                 onChange={(val) => {
+                                    setRoundsInput(val);
                                     const num = Number(val);
-                                    if (Number.isFinite(num) && num >= 1) {
+                                    if (val !== "" && Number.isFinite(num) && num >= 1) {
                                         updateSettings({
                                             roundsBeforeLongBreak: Math.min(12, Math.round(num)),
                                         });
                                     }
                                 }}
+                                onBlur={() => setRoundsInput(settings.roundsBeforeLongBreak)}
                             />
                         </SimpleGrid>
 

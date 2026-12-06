@@ -143,11 +143,11 @@ test("accepts valid settings and warns about long clips", () => {
 test("rejects invalid ranges, formats, and quality options", () => {
     assert.throws(() => validateGifSettings({ ...baseSettings, end: 0 }, 10), /at least 0.1/);
     assert.throws(() => validateGifSettings({ ...baseSettings, end: 65 }, 70), /under 60 seconds/);
-    assert.throws(() => validateGifSettings({ ...baseSettings, start: -1 }, 10), /cannot be negative/);
     assert.throws(
-        () => validateGifSettings({ ...baseSettings, end: 12 }, 10),
-        /outside the video/,
+        () => validateGifSettings({ ...baseSettings, start: -1 }, 10),
+        /cannot be negative/,
     );
+    assert.throws(() => validateGifSettings({ ...baseSettings, end: 12 }, 10), /outside the video/);
     assert.throws(() => validateGifSettings({ ...baseSettings, fps: 24 }, 10), /frame rate/);
     assert.throws(() => validateGifSettings({ ...baseSettings, width: 500 }, 10), /width/);
     assert.throws(() => validateGifSettings({ ...baseSettings, colors: 200 }, 10), /color count/);

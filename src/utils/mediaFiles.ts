@@ -41,7 +41,10 @@ export function sourceContainer(fileName: string): MediaContainer | null {
     }
 }
 
-export function containerOutput(container: MediaContainer): { extension: string; mimeType: string } {
+export function containerOutput(container: MediaContainer): {
+    extension: string;
+    mimeType: string;
+} {
     return CONTAINER_INFO[container];
 }
 

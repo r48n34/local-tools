@@ -42,6 +42,9 @@ describe("textDiff", () => {
         const diffCase = computeLineDiff("Hello World", "hello world", { ignoreCase: true });
         assert.equal(diffCase.length, 1);
         assert.equal(diffCase[0].type, "equal");
+        const sideBySideCase = buildSideBySideRows(diffCase, { ignoreCase: true });
+        assert.equal(sideBySideCase[0].left.value, "Hello World");
+        assert.equal(sideBySideCase[0].right.value, "hello world");
 
         const diffSpace = computeLineDiff("  foo   bar  ", "foo bar", { ignoreWhitespace: true });
         assert.equal(diffSpace.length, 1);
@@ -51,6 +54,26 @@ describe("textDiff", () => {
             trimTrailingSpaces: true,
         });
         assert.ok(diffTrailing.every((line) => line.type === "equal"));
+
+        // Inline diff respects ignoreWhitespace and trimTrailingSpaces
+        const inlineSpace = computeInlineDiff("const   a = 1;  ", "const a = 2;", {
+            ignoreWhitespace: true,
+        });
+        assert.deepEqual(
+            inlineSpace.left.filter((s) => s.type !== "equal"),
+            [{ type: "delete", value: "1" }],
+        );
+        assert.deepEqual(
+            inlineSpace.right.filter((s) => s.type !== "equal"),
+            [{ type: "insert", value: "2" }],
+        );
+
+        // Very long minified lines safely fall back without crashing
+        const hugeLeft = Array.from({ length: 1500 }, (_, i) => `k${i}:${i}`).join(",");
+        const hugeRight = Array.from({ length: 1500 }, (_, i) => `k${i}:${i + 1}`).join(",");
+        const hugeInline = computeInlineDiff(hugeLeft, hugeRight);
+        assert.equal(hugeInline.left[0].type, "delete");
+        assert.equal(hugeInline.right[0].type, "insert");
     });
 
     test("computeInlineDiff highlights only changed tokens", () => {

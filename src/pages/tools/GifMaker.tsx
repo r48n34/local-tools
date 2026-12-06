@@ -308,7 +308,9 @@ function GifMaker() {
                                                 }))}
                                                 value={String(width)}
                                                 allowDeselect={false}
-                                                onChange={(value) => value && setWidth(Number(value))}
+                                                onChange={(value) =>
+                                                    value && setWidth(Number(value))
+                                                }
                                                 disabled={busy}
                                             />
                                         </Grid.Col>

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { MediaInfo } from "../src/types/media.ts";
-import { canCopyToContainer, describeFfmpegFailure, parseMediaInfo } from "../src/utils/mediaProbe.ts";
+import {
+    canCopyToContainer,
+    describeFfmpegFailure,
+    parseMediaInfo,
+} from "../src/utils/mediaProbe.ts";
 
 const MP4_LOG = [
     "ffmpeg version 6.0 Copyright (c) 2000-2023 the FFmpeg developers",
@@ -16,7 +20,9 @@ const MP4_LOG = [
     "    Metadata:",
     "      handler_name    : SoundHandler",
     "  Stream #0:2(und): Subtitle: mov_text (tx3g / 0x67337874), 0 kb/s (default)",
-].join("\n").split("\n");
+]
+    .join("\n")
+    .split("\n");
 
 const ROTATED_MKV_LOG = [
     "Input #0, matroska,webm, from '/input/input-0.mkv':",
@@ -29,20 +35,26 @@ const ROTATED_MKV_LOG = [
     "    Side data:",
     "      displaymatrix: rotation of -90.00 degrees",
     "  Stream #0:1: Audio: opus, 48000 Hz, stereo, fltp",
-].join("\n").split("\n");
+]
+    .join("\n")
+    .split("\n");
 
 const WEBM_LOG = [
     "Input #0, matroska,webm, from '/input/input-0.webm':",
     "  Duration: 00:00:03.00, start: 0.000000, bitrate: 800 kb/s",
     "  Stream #0:0: Video: vp9 (Profile 0), yuv420p(tv), 1280x720, 30 fps, 30 tbr, 1k tbn",
     "  Stream #0:1: Audio: opus, 48000 Hz, stereo, fltp",
-].join("\n").split("\n");
+]
+    .join("\n")
+    .split("\n");
 
 const AUDIO_ONLY_LOG = [
     "Input #0, mp3, from '/input/input-0.mp3':",
     "  Duration: 00:01:30.24, start: 0.000000, bitrate: 192 kb/s",
     "  Stream #0:0: Audio: mp3, 44100 Hz, mono, fltp, 192 kb/s",
-].join("\n").split("\n");
+]
+    .join("\n")
+    .split("\n");
 
 function info(overrides: Partial<MediaInfo> = {}): MediaInfo {
     return {

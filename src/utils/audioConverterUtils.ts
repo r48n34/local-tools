@@ -167,7 +167,8 @@ function buildCodecArgs(settings: AudioConverterSettings): string[] {
         case "m4a":
             return ["-c:a", "aac", "-b:a", `${quality}k`, "-movflags", "+faststart"];
         case "opus":
-            return ["-c:a", "libopus", "-b:a", `${quality}k`];
+            // Use FFmpeg's native opus encoder: libopus in @ffmpeg/core@0.12.10 traps WASM on stereo input.
+            return ["-c:a", "opus", "-strict", "-2", "-b:a", `${quality}k`];
         case "ogg":
             return ["-c:a", "libvorbis", "-q:a", quality];
         case "wav":

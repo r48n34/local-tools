@@ -6,8 +6,7 @@
 .title {
     margin: 0;
     color: var(--mantine-color-text);
-    font-family:
-        "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
     font-size: clamp(2rem, 3vw, 2.5rem);
     font-weight: 500;
     line-height: 1.08;
@@ -26,7 +25,8 @@
     display: flex;
     gap: rem(22px);
     margin-top: rem(30px);
-    border-bottom: rem(1px) solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+    border-bottom: rem(1px) solid
+        light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;

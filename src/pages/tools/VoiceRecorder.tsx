@@ -49,6 +49,7 @@ import {
     extractWaveformPeaks,
     formatRecordingClock,
     MIN_VOICE_TRIM_DURATION,
+    normalizeMediaDevices,
     pickSupportedRecordingMimeType,
 } from "../../utils/voiceRecorderUtils";
 
@@ -58,6 +59,7 @@ const IDLE_BARS = Array.from({ length: LIVE_BAR_COUNT }, () => 0.06);
 
 function VoiceRecorder() {
     const [status, setStatus] = useState<RecordingStatus>("idle");
+    const [isStarting, setIsStarting] = useState(false);
     const [elapsedSec, setElapsedSec] = useState(0);
     const [liveBars, setLiveBars] = useState<number[]>(IDLE_BARS);
     const [clip, setClip] = useState<RecordedClip | null>(null);
@@ -85,13 +87,19 @@ function VoiceRecorder() {
     const audioElRef = useRef<HTMLAudioElement | null>(null);
     const exportAbortRef = useRef<AbortController | null>(null);
     const clipUrlRef = useRef<string | null>(null);
+    const mountedRef = useRef(true);
+    const startingRef = useRef(false);
 
     const selectedFormat = useMemo(() => getAudioFormat(formatId), [formatId]);
 
-    const releaseCaptureResources = useCallback(() => {
+    const releaseCaptureResources = useCallback((detachRecorder = false) => {
         if (rafRef.current !== null) {
             cancelAnimationFrame(rafRef.current);
             rafRef.current = null;
+        }
+        if (detachRecorder && mediaRecorderRef.current) {
+            mediaRecorderRef.current.ondataavailable = null;
+            mediaRecorderRef.current.onstop = null;
         }
         if (streamRef.current) {
             for (const track of streamRef.current.getTracks()) {
@@ -113,23 +121,23 @@ function VoiceRecorder() {
         }
         try {
             const list = await navigator.mediaDevices.enumerateDevices();
-            const mics = list
-                .filter((device) => device.kind === "audioinput")
-                .map((device, index) => ({
-                    deviceId: device.deviceId,
-                    label: device.label || `Microphone ${index + 1}`,
-                }));
+            const mics = normalizeMediaDevices(list, "audioinput", "Microphone");
             setDevices(mics);
+            setSelectedDeviceId((prev) =>
+                prev && !mics.some((device) => device.deviceId === prev) ? "" : prev,
+            );
         } catch {
             // Permission may not be granted yet; ignore silently.
         }
     }, []);
 
     useEffect(() => {
+        mountedRef.current = true;
         refreshMicrophones().catch(() => undefined);
         return () => {
+            mountedRef.current = false;
             exportAbortRef.current?.abort();
-            releaseCaptureResources();
+            releaseCaptureResources(true);
             if (clipUrlRef.current) {
                 URL.revokeObjectURL(clipUrlRef.current);
                 clipUrlRef.current = null;
@@ -181,6 +189,9 @@ function VoiceRecorder() {
 
     const finalizeRecording = useCallback(
         async (blob: Blob, fallbackDurationSec: number, mimeType: string) => {
+            if (!mountedRef.current) {
+                return;
+            }
             if (clipUrlRef.current) {
                 URL.revokeObjectURL(clipUrlRef.current);
             }
@@ -218,6 +229,14 @@ function VoiceRecorder() {
                 // Keep MediaRecorder blob & fallback duration if decodeAudioData fails.
             }
 
+            if (!mountedRef.current) {
+                URL.revokeObjectURL(url);
+                if (clipUrlRef.current === url) {
+                    clipUrlRef.current = null;
+                }
+                return;
+            }
+
             const safeDuration = Math.max(MIN_VOICE_TRIM_DURATION, duration);
             setClip({
                 blob,
@@ -237,6 +256,9 @@ function VoiceRecorder() {
     );
 
     const handleStartRecording = async () => {
+        if (startingRef.current || status !== "idle") {
+            return;
+        }
         setMicError(null);
 
         if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -248,14 +270,27 @@ function VoiceRecorder() {
             return;
         }
 
+        startingRef.current = true;
+        setIsStarting(true);
+
         try {
             const audioConstraints: MediaTrackConstraints = selectedDeviceId
                 ? { deviceId: { exact: selectedDeviceId } }
                 : { echoCancellation: true, noiseSuppression: true };
             const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+            if (!mountedRef.current) {
+                for (const track of stream.getTracks()) {
+                    track.stop();
+                }
+                return;
+            }
             streamRef.current = stream;
 
             await refreshMicrophones();
+            if (!mountedRef.current) {
+                releaseCaptureResources(true);
+                return;
+            }
 
             const mimeType = pickSupportedRecordingMimeType((candidate) =>
                 MediaRecorder.isTypeSupported(candidate),
@@ -277,11 +312,18 @@ function VoiceRecorder() {
             };
 
             recorder.onstop = () => {
+                if (timerStartRef.current > 0) {
+                    accumulatedMsRef.current += performance.now() - timerStartRef.current;
+                    timerStartRef.current = 0;
+                }
                 const totalSec = accumulatedMsRef.current / 1000;
                 const finalMime = recorder.mimeType || mimeType || "audio/webm";
                 const recordedBlob = new Blob(chunksRef.current, { type: finalMime });
                 chunksRef.current = [];
                 releaseCaptureResources();
+                if (!mountedRef.current) {
+                    return;
+                }
                 finalizeRecording(recordedBlob, totalSec, finalMime).catch(() => {
                     toast.error("Could not process the recorded audio.");
                     setStatus("idle");
@@ -294,6 +336,9 @@ function VoiceRecorder() {
                     .webkitAudioContext;
             if (AudioCtx) {
                 const ctx = new AudioCtx();
+                if (ctx.state === "suspended") {
+                    void ctx.resume().catch(() => undefined);
+                }
                 const source = ctx.createMediaStreamSource(stream);
                 const analyser = ctx.createAnalyser();
                 analyser.fftSize = 1024;
@@ -308,6 +353,9 @@ function VoiceRecorder() {
             startMeterLoop();
         } catch (error) {
             releaseCaptureResources();
+            if (!mountedRef.current) {
+                return;
+            }
             const message =
                 error instanceof DOMException && error.name === "NotAllowedError"
                     ? "Microphone permission was denied. Allow microphone access in your browser settings and try again."
@@ -315,6 +363,11 @@ function VoiceRecorder() {
                       ? error.message
                       : "Unable to access microphone.";
             setMicError(message);
+        } finally {
+            startingRef.current = false;
+            if (mountedRef.current) {
+                setIsStarting(false);
+            }
         }
     };
 
@@ -324,7 +377,10 @@ function VoiceRecorder() {
             return;
         }
         if (recorder.state === "recording") {
-            accumulatedMsRef.current += performance.now() - timerStartRef.current;
+            if (timerStartRef.current > 0) {
+                accumulatedMsRef.current += performance.now() - timerStartRef.current;
+                timerStartRef.current = 0;
+            }
             recorder.pause();
             setStatus("paused");
         } else if (recorder.state === "paused") {
@@ -339,8 +395,9 @@ function VoiceRecorder() {
         if (!recorder) {
             return;
         }
-        if (recorder.state === "recording") {
+        if (recorder.state === "recording" && timerStartRef.current > 0) {
             accumulatedMsRef.current += performance.now() - timerStartRef.current;
+            timerStartRef.current = 0;
         }
         if (recorder.state !== "inactive") {
             recorder.stop();
@@ -529,6 +586,8 @@ function VoiceRecorder() {
                                         color="red"
                                         leftSection={<IconPlayerRecord size={18} />}
                                         onClick={handleStartRecording}
+                                        loading={isStarting}
+                                        disabled={isStarting}
                                     >
                                         Start Recording
                                     </Button>
@@ -626,15 +685,23 @@ function VoiceRecorder() {
 
                                 <RangeSlider
                                     min={0}
-                                    max={Number(clip.duration.toFixed(2))}
+                                    max={clip.duration}
                                     step={0.05}
                                     minRange={MIN_VOICE_TRIM_DURATION}
                                     value={trimRange}
                                     onChange={(next) => {
+                                        const startChanged = next[0] !== trimRange[0];
                                         setTrimRange(next);
                                         if (audioElRef.current) {
-                                            audioElRef.current.currentTime = next[0];
-                                            setPlayheadSec(next[0]);
+                                            const current = audioElRef.current.currentTime;
+                                            if (
+                                                startChanged ||
+                                                current < next[0] ||
+                                                current > next[1]
+                                            ) {
+                                                audioElRef.current.currentTime = next[0];
+                                                setPlayheadSec(next[0]);
+                                            }
                                         }
                                     }}
                                     label={(value) => formatAudioTimestamp(value)}

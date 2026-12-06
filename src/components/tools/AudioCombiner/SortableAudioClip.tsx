@@ -253,17 +253,19 @@ function SortableAudioClip({
                         </Group>
                         <RangeSlider
                             min={0}
-                            max={Number(sliderMax.toFixed(2))}
+                            max={sliderMax}
                             minRange={Math.min(MIN_CLIP_TRIM_DURATION, sliderMax)}
                             step={0.1}
                             disabled={disabled}
-                            value={[clip.trimStart, sliderEnd]}
+                            value={[clip.trimStart, Math.min(sliderEnd, sliderMax)]}
                             label={(value) => formatAudioTimestamp(value)}
                             thumbFromLabel="Trim start"
                             thumbToLabel="Trim end"
-                            onChange={([trimStart, trimEnd]) =>
-                                onChange({ ...clip, trimStart, trimEnd })
-                            }
+                            onChange={([trimStart, rawTrimEnd]) => {
+                                const snappedEnd =
+                                    sliderMax - rawTrimEnd < 0.099 ? sliderMax : rawTrimEnd;
+                                onChange({ ...clip, trimStart, trimEnd: snappedEnd });
+                            }}
                         />
                     </Box>
                 )}

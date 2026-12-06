@@ -62,7 +62,8 @@ describe("audioConverterUtils", () => {
             },
         });
 
-        assert.ok(args.includes("libopus"));
+        assert.ok(args.includes("opus"));
+        assert.ok(args.includes("-strict"));
         assert.ok(args.includes("64k"));
         assert.ok(args.includes("-ar"));
         assert.ok(args.includes("48000"));

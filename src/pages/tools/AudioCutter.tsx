@@ -131,6 +131,8 @@ function AudioCutter() {
     const sourceUrlRef = useRef<string | null>(null);
     const resultsRef = useRef<SegmentResultView[]>([]);
     const stopAtRef = useRef<number | null>(null);
+    const loadIdRef = useRef(0);
+    const selectionInitializedForLoadRef = useRef(-1);
 
     const isWorking = phase !== null;
     const selectedFormat = useMemo(() => getAudioFormat(formatId), [formatId]);
@@ -174,6 +176,7 @@ function AudioCutter() {
 
     useEffect(() => {
         return () => {
+            loadIdRef.current += 1;
             abortRef.current?.abort();
             if (sourceUrlRef.current) {
                 URL.revokeObjectURL(sourceUrlRef.current);
@@ -211,6 +214,10 @@ function AudioCutter() {
             return;
         }
 
+        const currentLoadId = loadIdRef.current + 1;
+        loadIdRef.current = currentLoadId;
+        selectionInitializedForLoadRef.current = -1;
+
         abortRef.current?.abort();
         if (sourceUrl) {
             URL.revokeObjectURL(sourceUrl);
@@ -218,6 +225,8 @@ function AudioCutter() {
         revokeResults(results);
         setResults([]);
         setError(null);
+        setDuration(0);
+        setSelection([0, 0]);
         setMarkers([]);
         setSilenceSegments([]);
         setIsPlaying(false);
@@ -240,12 +249,22 @@ function AudioCutter() {
                 try {
                     const buf = await picked.arrayBuffer();
                     const decoded = await ctx.decodeAudioData(buf.slice(0));
+                    if (loadIdRef.current !== currentLoadId) {
+                        return;
+                    }
                     const channel = decoded.getChannelData(0);
                     setBars(extractWaveformPeaks(channel, WAVEFORM_BARS));
                     setWaveformDecoded(true);
                     if (Number.isFinite(decoded.duration) && decoded.duration > 0) {
                         setDuration(decoded.duration);
-                        setSelection([0, Number(decoded.duration.toFixed(2))]);
+                        if (selectionInitializedForLoadRef.current !== currentLoadId) {
+                            selectionInitializedForLoadRef.current = currentLoadId;
+                            const end = Math.min(
+                                decoded.duration,
+                                Math.floor(decoded.duration * 100) / 100 || decoded.duration,
+                            );
+                            setSelection([0, end]);
+                        }
                     }
                 } finally {
                     await ctx.close().catch(() => undefined);
@@ -255,12 +274,17 @@ function AudioCutter() {
             // Browser could not decode natively; <audio> metadata or FFmpeg will still handle it.
         }
 
-        toast.success(`Loaded ${picked.name}`);
+        if (loadIdRef.current === currentLoadId) {
+            toast.success(`Loaded ${picked.name}`);
+        }
     };
 
     const handleReset = () => {
+        loadIdRef.current += 1;
+        selectionInitializedForLoadRef.current = -1;
         abortRef.current?.abort();
         audioRef.current?.pause();
+        stopAtRef.current = null;
         if (sourceUrl) {
             URL.revokeObjectURL(sourceUrl);
         }
@@ -279,6 +303,7 @@ function AudioCutter() {
     };
 
     const handleSeek = (seconds: number) => {
+        stopAtRef.current = null;
         setPlayhead(seconds);
         if (audioRef.current) {
             audioRef.current.currentTime = seconds;
@@ -354,7 +379,11 @@ function AudioCutter() {
             );
             if (detected.duration > 0 && duration <= 0) {
                 setDuration(detected.duration);
-                setSelection([0, Number(detected.duration.toFixed(2))]);
+                const end = Math.min(
+                    detected.duration,
+                    Math.floor(detected.duration * 100) / 100 || detected.duration,
+                );
+                setSelection([0, end]);
             }
             setSilenceSegments(detected.segments);
             toast.success(
@@ -533,7 +562,15 @@ function AudioCutter() {
                                     const d = event.currentTarget.duration;
                                     if (Number.isFinite(d) && d > 0 && duration <= 0) {
                                         setDuration(d);
-                                        setSelection([0, Number(d.toFixed(2))]);
+                                        if (
+                                            selectionInitializedForLoadRef.current !==
+                                            loadIdRef.current
+                                        ) {
+                                            selectionInitializedForLoadRef.current =
+                                                loadIdRef.current;
+                                            const end = Math.min(d, Math.floor(d * 100) / 100 || d);
+                                            setSelection([0, end]);
+                                        }
                                     }
                                 }}
                                 onEnded={() => {

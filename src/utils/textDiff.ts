@@ -39,98 +39,168 @@ interface RawEdit {
     newIndex?: number;
 }
 
+const MAX_MYERS_EDIT_DISTANCE = 2000;
+const MAX_INLINE_TOKENS = 1200;
+
 /**
- * Myers O((N+M)*D) shortest-edit-script diff over normalized sequences.
+ * Myers O((N+M)*D) shortest-edit-script diff over normalized sequences, with common
+ * prefix/suffix trimming, O(D^2) active-diagonal trace storage, and a safe edit cap.
  */
 function myersDiff(a: readonly string[], b: readonly string[]): RawEdit[] {
-    const n = a.length;
-    const m = b.length;
-    if (n === 0 && m === 0) {
+    const nTotal = a.length;
+    const mTotal = b.length;
+    if (nTotal === 0 && mTotal === 0) {
         return [];
     }
+
+    let prefix = 0;
+    while (prefix < nTotal && prefix < mTotal && a[prefix] === b[prefix]) {
+        prefix += 1;
+    }
+
+    let suffix = 0;
+    while (
+        suffix < nTotal - prefix &&
+        suffix < mTotal - prefix &&
+        a[nTotal - 1 - suffix] === b[mTotal - 1 - suffix]
+    ) {
+        suffix += 1;
+    }
+
+    const prefixEdits: RawEdit[] = [];
+    for (let i = 0; i < prefix; i += 1) {
+        prefixEdits.push({ type: "equal", oldIndex: i, newIndex: i });
+    }
+
+    const n = nTotal - prefix - suffix;
+    const m = mTotal - prefix - suffix;
+    const midEdits: RawEdit[] = [];
+
     if (n === 0) {
-        return b.map((_, newIndex) => ({ type: "insert", newIndex }));
-    }
-    if (m === 0) {
-        return a.map((_, oldIndex) => ({ type: "delete", oldIndex }));
-    }
+        for (let j = 0; j < m; j += 1) {
+            midEdits.push({ type: "insert", newIndex: prefix + j });
+        }
+    } else if (m === 0) {
+        for (let i = 0; i < n; i += 1) {
+            midEdits.push({ type: "delete", oldIndex: prefix + i });
+        }
+    } else {
+        const max = Math.min(n + m, MAX_MYERS_EDIT_DISTANCE);
+        const offset = max;
+        const v = new Int32Array(2 * max + 1);
+        const trace: Int32Array[] = [];
 
-    const max = n + m;
-    const offset = max;
-    let v = new Int32Array(2 * max + 1);
-    const trace: Int32Array[] = [];
-
-    let finalD = 0;
-    outer: for (let d = 0; d <= max; d += 1) {
-        trace.push(v.slice());
-        const nextV = v.slice();
-
-        for (let k = -d; k <= d; k += 2) {
-            const kIndex = k + offset;
-            let x: number;
-            if (k === -d || (k !== d && v[kIndex - 1] < v[kIndex + 1])) {
-                x = v[kIndex + 1];
+        let finalD = -1;
+        outer: for (let d = 0; d <= max; d += 1) {
+            if (d === 0) {
+                trace.push(new Int32Array(0));
             } else {
-                x = v[kIndex - 1] + 1;
-            }
-            let y = x - k;
-
-            while (x < n && y < m && a[x] === b[y]) {
-                x += 1;
-                y += 1;
+                const span = d - 1;
+                trace.push(v.slice(offset - span, offset + span + 1));
             }
 
-            nextV[kIndex] = x;
+            const prevSnapshot = d === 0 ? v : trace[d];
+            const prevOffset = d === 0 ? offset : d - 1;
 
-            if (x >= n && y >= m) {
-                v = nextV;
-                finalD = d;
-                break outer;
+            for (let k = -d; k <= d; k += 2) {
+                let x: number;
+                if (d === 0) {
+                    x = 0;
+                } else if (
+                    k === -d ||
+                    (k !== d && prevSnapshot[k - 1 + prevOffset] < prevSnapshot[k + 1 + prevOffset])
+                ) {
+                    x = prevSnapshot[k + 1 + prevOffset];
+                } else {
+                    x = prevSnapshot[k - 1 + prevOffset] + 1;
+                }
+                let y = x - k;
+
+                while (x < n && y < m && a[prefix + x] === b[prefix + y]) {
+                    x += 1;
+                    y += 1;
+                }
+
+                v[k + offset] = x;
+
+                if (x >= n && y >= m) {
+                    finalD = d;
+                    break outer;
+                }
             }
         }
-        v = nextV;
-    }
 
-    const edits: RawEdit[] = [];
-    let x = n;
-    let y = m;
-
-    for (let d = finalD; d > 0; d -= 1) {
-        const prevV = trace[d];
-        const k = x - y;
-        const kIndex = k + offset;
-        let prevK: number;
-        if (k === -d || (k !== d && prevV[kIndex - 1] < prevV[kIndex + 1])) {
-            prevK = k + 1;
+        if (finalD === -1) {
+            // Edit distance exceeded safe cap: fall back to clean block replace for the middle slice.
+            for (let i = 0; i < n; i += 1) {
+                midEdits.push({ type: "delete", oldIndex: prefix + i });
+            }
+            for (let j = 0; j < m; j += 1) {
+                midEdits.push({ type: "insert", newIndex: prefix + j });
+            }
         } else {
-            prevK = k - 1;
-        }
-        const prevX = prevV[prevK + offset];
-        const prevY = prevX - prevK;
+            let x = n;
+            let y = m;
 
-        while (x > prevX && y > prevY) {
-            x -= 1;
-            y -= 1;
-            edits.push({ type: "equal", oldIndex: x, newIndex: y });
-        }
+            for (let d = finalD; d > 0; d -= 1) {
+                const prevV = trace[d];
+                const prevOffset = d - 1;
+                const k = x - y;
+                let prevK: number;
+                if (
+                    k === -d ||
+                    (k !== d && prevV[k - 1 + prevOffset] < prevV[k + 1 + prevOffset])
+                ) {
+                    prevK = k + 1;
+                } else {
+                    prevK = k - 1;
+                }
+                const prevX = prevV[prevK + prevOffset];
+                const prevY = prevX - prevK;
 
-        if (x === prevX) {
-            y -= 1;
-            edits.push({ type: "insert", newIndex: y });
-        } else {
-            x -= 1;
-            edits.push({ type: "delete", oldIndex: x });
+                while (x > prevX && y > prevY) {
+                    x -= 1;
+                    y -= 1;
+                    midEdits.push({
+                        type: "equal",
+                        oldIndex: prefix + x,
+                        newIndex: prefix + y,
+                    });
+                }
+
+                if (x === prevX) {
+                    y -= 1;
+                    midEdits.push({ type: "insert", newIndex: prefix + y });
+                } else {
+                    x -= 1;
+                    midEdits.push({ type: "delete", oldIndex: prefix + x });
+                }
+            }
+
+            while (x > 0 && y > 0) {
+                x -= 1;
+                y -= 1;
+                midEdits.push({
+                    type: "equal",
+                    oldIndex: prefix + x,
+                    newIndex: prefix + y,
+                });
+            }
+
+            midEdits.reverse();
         }
     }
 
-    while (x > 0 && y > 0) {
-        x -= 1;
-        y -= 1;
-        edits.push({ type: "equal", oldIndex: x, newIndex: y });
+    const suffixEdits: RawEdit[] = [];
+    for (let i = 0; i < suffix; i += 1) {
+        suffixEdits.push({
+            type: "equal",
+            oldIndex: nTotal - suffix + i,
+            newIndex: mTotal - suffix + i,
+        });
     }
 
-    edits.reverse();
-    return edits;
+    return [...prefixEdits, ...midEdits, ...suffixEdits];
 }
 
 /** Computes a line-by-line diff between original and modified text. */
@@ -155,6 +225,7 @@ export function computeLineDiff(
             return {
                 type: "equal",
                 value: newLines[ni],
+                oldValue: oldLines[oi],
                 oldLineNumber: oi + 1,
                 newLineNumber: ni + 1,
             };
@@ -210,23 +281,76 @@ export function computeInlineDiff(
     const oldTokens = tokenizeWords(oldLine);
     const newTokens = tokenizeWords(newLine);
 
-    const oldKeys = oldTokens.map((tok) => (resolved.ignoreCase ? tok.toLowerCase() : tok));
-    const newKeys = newTokens.map((tok) => (resolved.ignoreCase ? tok.toLowerCase() : tok));
+    if (oldTokens.length + newTokens.length > MAX_INLINE_TOKENS) {
+        return {
+            left: oldLine ? [{ type: "delete", value: oldLine }] : [],
+            right: newLine ? [{ type: "insert", value: newLine }] : [],
+        };
+    }
 
-    const edits = myersDiff(oldKeys, newKeys);
+    let oldStart = 0;
+    let newStart = 0;
+    let oldEnd = oldTokens.length;
+    let newEnd = newTokens.length;
+
     const left: InlineSegment[] = [];
     const right: InlineSegment[] = [];
 
-    for (const edit of edits) {
-        if (edit.type === "equal") {
-            left.push({ type: "equal", value: oldTokens[edit.oldIndex!] });
-            right.push({ type: "equal", value: newTokens[edit.newIndex!] });
-        } else if (edit.type === "delete") {
-            left.push({ type: "delete", value: oldTokens[edit.oldIndex!] });
-        } else {
-            right.push({ type: "insert", value: newTokens[edit.newIndex!] });
+    if (resolved.ignoreWhitespace) {
+        while (oldStart < oldEnd && /^\s+$/.test(oldTokens[oldStart])) {
+            left.push({ type: "equal", value: oldTokens[oldStart] });
+            oldStart += 1;
+        }
+        while (newStart < newEnd && /^\s+$/.test(newTokens[newStart])) {
+            right.push({ type: "equal", value: newTokens[newStart] });
+            newStart += 1;
         }
     }
+
+    const trailingLeft: InlineSegment[] = [];
+    const trailingRight: InlineSegment[] = [];
+    if (resolved.trimTrailingSpaces || resolved.ignoreWhitespace) {
+        while (oldEnd > oldStart && /^\s+$/.test(oldTokens[oldEnd - 1])) {
+            trailingLeft.unshift({ type: "equal", value: oldTokens[oldEnd - 1] });
+            oldEnd -= 1;
+        }
+        while (newEnd > newStart && /^\s+$/.test(newTokens[newEnd - 1])) {
+            trailingRight.unshift({ type: "equal", value: newTokens[newEnd - 1] });
+            newEnd -= 1;
+        }
+    }
+
+    const oldCore = oldTokens.slice(oldStart, oldEnd);
+    const newCore = newTokens.slice(newStart, newEnd);
+    const normalizeToken = (tok: string): string => {
+        let key = tok;
+        if (resolved.ignoreWhitespace && /^\s+$/.test(key)) {
+            key = " ";
+        }
+        if (resolved.ignoreCase) {
+            key = key.toLowerCase();
+        }
+        return key;
+    };
+
+    const oldKeys = oldCore.map(normalizeToken);
+    const newKeys = newCore.map(normalizeToken);
+
+    const edits = myersDiff(oldKeys, newKeys);
+
+    for (const edit of edits) {
+        if (edit.type === "equal") {
+            left.push({ type: "equal", value: oldCore[edit.oldIndex!] });
+            right.push({ type: "equal", value: newCore[edit.newIndex!] });
+        } else if (edit.type === "delete") {
+            left.push({ type: "delete", value: oldCore[edit.oldIndex!] });
+        } else {
+            right.push({ type: "insert", value: newCore[edit.newIndex!] });
+        }
+    }
+
+    left.push(...trailingLeft);
+    right.push(...trailingRight);
 
     return {
         left: mergeSegments(left),
@@ -248,7 +372,11 @@ export function buildSideBySideRows(
         const line = lines[index];
         if (line.type === "equal") {
             rows.push({
-                left: { type: "equal", lineNumber: line.oldLineNumber, value: line.value },
+                left: {
+                    type: "equal",
+                    lineNumber: line.oldLineNumber,
+                    value: line.oldValue ?? line.value,
+                },
                 right: { type: "equal", lineNumber: line.newLineNumber, value: line.value },
             });
             index += 1;

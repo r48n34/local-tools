@@ -65,11 +65,17 @@ function isSavedState(value: unknown): value is SavedFocusTimerState {
     );
 }
 
-export function loadFocusTimerState(
-    storage: Pick<Storage, "getItem"> = localStorage,
-): SavedFocusTimerState {
+export function loadFocusTimerState(storage?: Pick<Storage, "getItem">): SavedFocusTimerState {
     try {
-        const raw = storage.getItem(FOCUS_TIMER_STORAGE_KEY);
+        const target = storage ?? globalThis.localStorage;
+        if (!target) {
+            return {
+                version: 1,
+                settings: DEFAULT_POMODORO_SETTINGS,
+                sessions: [],
+            };
+        }
+        const raw = target.getItem(FOCUS_TIMER_STORAGE_KEY);
         if (!raw) {
             return {
                 version: 1,
@@ -101,15 +107,19 @@ export function loadFocusTimerState(
 
 export function saveFocusTimerState(
     state: SavedFocusTimerState,
-    storage: Pick<Storage, "setItem"> = localStorage,
+    storage?: Pick<Storage, "setItem">,
 ): void {
     try {
+        const target = storage ?? globalThis.localStorage;
+        if (!target) {
+            return;
+        }
         const trimmed: SavedFocusTimerState = {
             version: 1,
             settings: state.settings,
             sessions: state.sessions.slice(0, MAX_SAVED_SESSIONS),
         };
-        storage.setItem(FOCUS_TIMER_STORAGE_KEY, JSON.stringify(trimmed));
+        target.setItem(FOCUS_TIMER_STORAGE_KEY, JSON.stringify(trimmed));
     } catch {
         // Blocked or full storage should not break in-memory timer usage.
     }

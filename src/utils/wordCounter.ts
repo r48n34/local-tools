@@ -11,9 +11,9 @@ const READING_WPM = 200;
 const SPEAKING_WPM = 130;
 
 // Matches either an individual CJK Unified Ideograph / Hiragana / Katakana / Hangul char
-// or a Latin/Unicode word (allowing internal apostrophes/hyphens like "don't" or "well-known").
+// or a non-CJK Latin/Unicode word (allowing internal apostrophes/hyphens like "don't" or "well-known").
 const WORD_TOKEN_REGEX =
-    /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
+    /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])[\p{L}\p{N}])+(?:['’-](?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])[\p{L}\p{N}])+)*/gu;
 
 const ENGLISH_STOP_WORDS = new Set([
     "a",
@@ -119,7 +119,7 @@ export function analyzeText(text: string): TextStats {
 
     const sentenceParts = text
         .trim()
-        .split(/[.!?。！？]+(?:\s+|$)/)
+        .split(/(?:[.!?]+(?:\s+|$)|[。！？]+)/)
         .filter((part) => part.trim().length > 0);
     const sentences = sentenceParts.length;
 

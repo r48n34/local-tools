@@ -124,6 +124,18 @@ describe("focusTimer", () => {
         // Corrupt storage gracefully falls back to defaults.
         store.set(FOCUS_TIMER_STORAGE_KEY, "{not-valid-json");
         assert.deepEqual(loadFocusTimerState(mockStorage).settings, DEFAULT_POMODORO_SETTINGS);
+
+        // Throwing storage getter does not crash load/save.
+        const throwingStorage = {
+            getItem: () => {
+                throw new Error("SecurityError");
+            },
+            setItem: () => {
+                throw new Error("SecurityError");
+            },
+        };
+        assert.deepEqual(loadFocusTimerState(throwingStorage).settings, DEFAULT_POMODORO_SETTINGS);
+        assert.doesNotThrow(() => saveFocusTimerState(updated, throwingStorage));
     });
 
     test("audio chimes are safe when AudioContext is unavailable", () => {

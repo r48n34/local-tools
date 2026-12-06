@@ -104,7 +104,7 @@ export function parseSrt(input: string): SubtitleCue[] {
         return [];
     }
 
-    const blocks = text.split(/\n{2,}/);
+    const blocks = text.split(/\n[ \t]*\n+/);
     const cues: SubtitleCue[] = [];
 
     for (const block of blocks) {
@@ -142,7 +142,7 @@ export function parseVtt(input: string): SubtitleCue[] {
         return [];
     }
 
-    const blocks = text.split(/\n{2,}/);
+    const blocks = text.split(/\n[ \t]*\n+/);
     const cues: SubtitleCue[] = [];
 
     for (const block of blocks) {
@@ -265,18 +265,25 @@ export function parseSubtitles(
     }
 }
 
+function sanitizeSubtitleBlockText(text: string): string {
+    return stripBomAndNormalize(text).replace(/\n[ \t]*\n+/g, "\n");
+}
+
 export function serializeSrt(cues: readonly SubtitleCue[]): string {
     return cues
         .map(
             (cue, index) =>
-                `${index + 1}\n${formatSrtTime(cue.startMs)} --> ${formatSrtTime(cue.endMs)}\n${cue.text}`,
+                `${index + 1}\n${formatSrtTime(cue.startMs)} --> ${formatSrtTime(cue.endMs)}\n${sanitizeSubtitleBlockText(cue.text)}`,
         )
         .join("\n\n");
 }
 
 export function serializeVtt(cues: readonly SubtitleCue[]): string {
     const body = cues
-        .map((cue) => `${formatVttTime(cue.startMs)} --> ${formatVttTime(cue.endMs)}\n${cue.text}`)
+        .map(
+            (cue) =>
+                `${formatVttTime(cue.startMs)} --> ${formatVttTime(cue.endMs)}\n${sanitizeSubtitleBlockText(cue.text).replace(/-->/g, "--&gt;")}`,
+        )
         .join("\n\n");
     return body ? `WEBVTT\n\n${body}\n` : "WEBVTT\n";
 }
@@ -455,7 +462,7 @@ export function replaceInCues(
         count += matches.length;
         return {
             ...cue,
-            text: cue.text.replace(regex, replacement),
+            text: cue.text.replace(regex, () => replacement),
         };
     });
 

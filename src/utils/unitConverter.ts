@@ -259,7 +259,7 @@ export function formatUnitValue(value: number): string {
     if (!Number.isFinite(value)) {
         return "—";
     }
-    if (Object.is(value, -0) || Math.abs(value) < 1e-15) {
+    if (value === 0) {
         return "0";
     }
     const abs = Math.abs(value);
@@ -298,10 +298,16 @@ export function formatTransferDuration(seconds: number): string {
     if (seconds === 0) {
         return "0s";
     }
-    if (seconds < 1) {
-        return `${Math.round(seconds * 1000)} ms`;
+    if (seconds < 0.001) {
+        return "< 1 ms";
     }
-    if (seconds < 60) {
+    if (seconds < 1) {
+        const ms = Math.round(seconds * 1000);
+        if (ms < 1000) {
+            return `${ms} ms`;
+        }
+    }
+    if (seconds < 59.95) {
         return `${Number(seconds.toFixed(1))}s`;
     }
 

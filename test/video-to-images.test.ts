@@ -39,10 +39,7 @@ test("computes the fps filter value for interval and count sampling", () => {
 
 test("estimates and caps the frame count", () => {
     assert.equal(estimateFrameCount(baseSettings, 10), 11);
-    assert.equal(
-        estimateFrameCount({ ...baseSettings, interval: 0.1, end: 30 }, 30),
-        MAX_FRAMES,
-    );
+    assert.equal(estimateFrameCount({ ...baseSettings, interval: 0.1, end: 30 }, 30), MAX_FRAMES);
     assert.equal(estimateFrameCount({ ...baseSettings, sampling: "count" }, 10), 12);
     assert.equal(
         estimateFrameCount(
@@ -63,27 +60,24 @@ test("maps image quality onto the JPEG quantizer", () => {
 });
 
 test("builds the frame extraction command", () => {
-    assert.deepEqual(
-        buildFrameCommand(baseSettings, 10, "/input/input-0.mp4", "/frame-%04d.jpg"),
-        [
-            "-ss",
-            "0",
-            "-i",
-            "/input/input-0.mp4",
-            "-t",
-            "10",
-            "-vf",
-            "fps=1,scale=1280:-2:flags=lanczos",
-            "-frames:v",
-            "200",
-            "-q:v",
-            "6",
-            "-an",
-            "-f",
-            "image2",
-            "/frame-%04d.jpg",
-        ],
-    );
+    assert.deepEqual(buildFrameCommand(baseSettings, 10, "/input/input-0.mp4", "/frame-%04d.jpg"), [
+        "-ss",
+        "0",
+        "-i",
+        "/input/input-0.mp4",
+        "-t",
+        "10",
+        "-vf",
+        "fps=1,scale=1280:-2:flags=lanczos",
+        "-frames:v",
+        "200",
+        "-q:v",
+        "6",
+        "-an",
+        "-f",
+        "image2",
+        "/frame-%04d.jpg",
+    ]);
 
     const counted = buildFrameCommand(
         { ...baseSettings, sampling: "count" },
@@ -131,31 +125,29 @@ test("builds the contact sheet command", () => {
         quality: 85,
     };
 
-    assert.deepEqual(
-        buildSheetCommand(sheetSettings, 10, "/input/input-0.mp4", "/sheet.jpg"),
-        [
-            "-ss",
-            "0",
-            "-i",
-            "/input/input-0.mp4",
-            "-t",
-            "10",
-            "-vf",
-            "fps=1.2,scale=320:-2:flags=lanczos,tile=4x3",
-            "-frames:v",
-            "1",
-            "-q:v",
-            "6",
-            "/sheet.jpg",
-        ],
-    );
+    assert.deepEqual(buildSheetCommand(sheetSettings, 10, "/input/input-0.mp4", "/sheet.jpg"), [
+        "-ss",
+        "0",
+        "-i",
+        "/input/input-0.mp4",
+        "-t",
+        "10",
+        "-vf",
+        "fps=1.2,scale=320:-2:flags=lanczos,tile=4x3",
+        "-frames:v",
+        "1",
+        "-q:v",
+        "6",
+        "/sheet.jpg",
+    ]);
 });
 
 test("sorts numbered frame names numerically", () => {
-    assert.deepEqual(
-        sortFrameNames(["frame-0010.jpg", "frame-0002.jpg", "frame-0001.jpg"]),
-        ["frame-0001.jpg", "frame-0002.jpg", "frame-0010.jpg"],
-    );
+    assert.deepEqual(sortFrameNames(["frame-0010.jpg", "frame-0002.jpg", "frame-0001.jpg"]), [
+        "frame-0001.jpg",
+        "frame-0002.jpg",
+        "frame-0010.jpg",
+    ]);
     assert.deepEqual(sortFrameNames([]), []);
 });
 
@@ -193,10 +185,7 @@ test("validates ranges, sampling, and limits", () => {
             ),
         /tile width/,
     );
-    assert.throws(
-        () => validateFrameSettings({ ...baseSettings, width: 1000 }, 10),
-        /frame width/,
-    );
+    assert.throws(() => validateFrameSettings({ ...baseSettings, width: 1000 }, 10), /frame width/);
     assert.throws(
         () => validateFrameSettings({ ...baseSettings, quality: 0 }, 10),
         /quality between 1 and 100/,

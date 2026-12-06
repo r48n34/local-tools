@@ -92,8 +92,7 @@ export function validateCompressSettings(
         const compatibility = canCopyToContainer(info, target);
         if (!compatibility.ok) {
             throw new Error(
-                compatibility.reason ??
-                    `This video cannot be copied into ${target.toUpperCase()}.`,
+                compatibility.reason ?? `This video cannot be copied into ${target.toUpperCase()}.`,
             );
         }
     }
@@ -125,11 +124,7 @@ export function getCompressWarnings(
         }
     } else {
         const sourceHeight = info.video?.height ?? null;
-        if (
-            settings.height > 0 &&
-            sourceHeight !== null &&
-            sourceHeight <= settings.height
-        ) {
+        if (settings.height > 0 && sourceHeight !== null && sourceHeight <= settings.height) {
             warnings.push(
                 `The source is already ${sourceHeight}p or smaller, so the resolution will stay unchanged.`,
             );
@@ -176,8 +171,7 @@ export function buildCompressCommand(options: CompressCommandOptions): string[] 
         const compatibility = canCopyToContainer(info, target);
         if (!compatibility.ok) {
             throw new Error(
-                compatibility.reason ??
-                    `This video cannot be copied into ${target.toUpperCase()}.`,
+                compatibility.reason ?? `This video cannot be copied into ${target.toUpperCase()}.`,
             );
         }
 
@@ -192,11 +186,7 @@ export function buildCompressCommand(options: CompressCommandOptions): string[] 
         return args;
     }
 
-    if (
-        settings.height > 0 &&
-        info.video.height !== null &&
-        info.video.height > settings.height
-    ) {
+    if (settings.height > 0 && info.video.height !== null && info.video.height > settings.height) {
         args.push("-vf", `scale=-2:${settings.height}`);
     }
 

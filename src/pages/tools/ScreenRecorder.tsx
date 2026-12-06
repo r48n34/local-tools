@@ -55,7 +55,7 @@ import {
     VIDEO_BITRATE_PRESETS,
     videoExtensionFromMime,
 } from "../../utils/screenRecorderUtils";
-import { formatRecordingClock } from "../../utils/voiceRecorderUtils";
+import { formatRecordingClock, normalizeMediaDevices } from "../../utils/voiceRecorderUtils";
 
 const EXPORT_PHASE_LABELS: Record<ScreenExportPhase, string> = {
     loading: "Loading the local video engine…",
@@ -105,6 +105,7 @@ function ScreenRecorder() {
     const [countdownSec, setCountdownSec] = useState<"0" | "3" | "5">("3");
 
     const [status, setStatus] = useState<ScreenRecordingStatus>("idle");
+    const [isStarting, setIsStarting] = useState(false);
     const [countdownLeft, setCountdownLeft] = useState(0);
     const [elapsedSec, setElapsedSec] = useState(0);
     const [error, setError] = useState<string | null>(null);
@@ -130,9 +131,13 @@ function ScreenRecorder() {
     const clipUrlRef = useRef<string | null>(null);
     const abortExportRef = useRef<AbortController | null>(null);
     const isStoppingRef = useRef(false);
+    const startingRef = useRef(false);
+    const mountedRef = useRef(true);
+    const countdownCancelRef = useRef<(() => void) | null>(null);
 
     const isRecordingOrPaused = status === "recording" || status === "paused";
-    const isBusy = isRecordingOrPaused || status === "countdown" || exportPhase !== null;
+    const isBusy =
+        isStarting || isRecordingOrPaused || status === "countdown" || exportPhase !== null;
 
     useEffect(() => {
         clipUrlRef.current = clip?.url ?? null;
@@ -144,20 +149,16 @@ function ScreenRecorder() {
         }
         try {
             const list = await navigator.mediaDevices.enumerateDevices();
-            const mics = list
-                .filter((d) => d.kind === "audioinput")
-                .map((d, idx) => ({
-                    deviceId: d.deviceId,
-                    label: d.label || `Microphone ${idx + 1}`,
-                }));
-            const cams = list
-                .filter((d) => d.kind === "videoinput")
-                .map((d, idx) => ({
-                    deviceId: d.deviceId,
-                    label: d.label || `Camera ${idx + 1}`,
-                }));
+            const mics = normalizeMediaDevices(list, "audioinput", "Microphone");
+            const cams = normalizeMediaDevices(list, "videoinput", "Camera");
             setMicDevices(mics);
             setCamDevices(cams);
+            setSelectedMicId((prev) =>
+                prev && !mics.some((d) => d.deviceId === prev) ? "" : prev,
+            );
+            setSelectedCamId((prev) =>
+                prev && !cams.some((d) => d.deviceId === prev) ? "" : prev,
+            );
         } catch {
             // Device enumeration may be blocked until permission is granted.
         }
@@ -167,7 +168,7 @@ function ScreenRecorder() {
         void refreshDevices();
     }, [refreshDevices]);
 
-    const cleanupMediaResources = useCallback(() => {
+    const cleanupMediaResources = useCallback((detachRecorder = false) => {
         if (compositorTimerRef.current !== null) {
             window.clearInterval(compositorTimerRef.current);
             compositorTimerRef.current = null;
@@ -179,6 +180,12 @@ function ScreenRecorder() {
         if (countdownTimerRef.current !== null) {
             window.clearInterval(countdownTimerRef.current);
             countdownTimerRef.current = null;
+        }
+        countdownCancelRef.current = null;
+        if (detachRecorder && recorderRef.current) {
+            recorderRef.current.ondataavailable = null;
+            recorderRef.current.onstop = null;
+            recorderRef.current = null;
         }
         for (const stream of activeStreamsRef.current) {
             for (const track of stream.getTracks()) {
@@ -196,9 +203,12 @@ function ScreenRecorder() {
     }, []);
 
     useEffect(() => {
+        mountedRef.current = true;
         return () => {
+            mountedRef.current = false;
             abortExportRef.current?.abort();
-            cleanupMediaResources();
+            countdownCancelRef.current?.();
+            cleanupMediaResources(true);
             if (clipUrlRef.current) {
                 URL.revokeObjectURL(clipUrlRef.current);
             }
@@ -206,6 +216,10 @@ function ScreenRecorder() {
     }, [cleanupMediaResources]);
 
     const stopRecording = useCallback(() => {
+        if (countdownCancelRef.current) {
+            countdownCancelRef.current();
+            return;
+        }
         const recorder = recorderRef.current;
         if (!recorder || isStoppingRef.current) {
             return;
@@ -221,15 +235,18 @@ function ScreenRecorder() {
     }, [cleanupMediaResources]);
 
     const beginCapture = async () => {
-        if (isBusy) {
+        if (isBusy || startingRef.current) {
             return;
         }
+        startingRef.current = true;
+        setIsStarting(true);
         setError(null);
         isStoppingRef.current = false;
 
         if (clip) {
             URL.revokeObjectURL(clip.url);
             setClip(null);
+            setStatus("idle");
         }
 
         const streamsToCleanup: MediaStream[] = [];
@@ -340,12 +357,37 @@ function ScreenRecorder() {
                         );
                         ctx.clip();
 
+                        const drawCam = (dx: number, dy: number) => {
+                            if (
+                                pipShape === "circle" &&
+                                camVideo.videoWidth > 0 &&
+                                camVideo.videoHeight > 0
+                            ) {
+                                const side = Math.min(camVideo.videoWidth, camVideo.videoHeight);
+                                const sx = (camVideo.videoWidth - side) / 2;
+                                const sy = (camVideo.videoHeight - side) / 2;
+                                ctx.drawImage(
+                                    camVideo,
+                                    sx,
+                                    sy,
+                                    side,
+                                    side,
+                                    dx,
+                                    dy,
+                                    rect.width,
+                                    rect.height,
+                                );
+                            } else {
+                                ctx.drawImage(camVideo, dx, dy, rect.width, rect.height);
+                            }
+                        };
+
                         if (mirrorWebcam) {
                             ctx.translate(rect.x + rect.width, rect.y);
                             ctx.scale(-1, 1);
-                            ctx.drawImage(camVideo, 0, 0, rect.width, rect.height);
+                            drawCam(0, 0);
                         } else {
-                            ctx.drawImage(camVideo, rect.x, rect.y, rect.width, rect.height);
+                            drawCam(rect.x, rect.y);
                         }
                         ctx.restore();
 
@@ -400,6 +442,9 @@ function ScreenRecorder() {
                         .webkitAudioContext;
                 const ctx = new AudioCtx();
                 audioContextRef.current = ctx;
+                if (ctx.state === "suspended") {
+                    await ctx.resume().catch(() => undefined);
+                }
                 const dest = ctx.createMediaStreamDestination();
                 for (const srcStream of audioSources) {
                     const node = ctx.createMediaStreamSource(srcStream);
@@ -433,20 +478,47 @@ function ScreenRecorder() {
             if (waitSec > 0) {
                 setStatus("countdown");
                 setCountdownLeft(waitSec);
-                await new Promise<void>((resolve) => {
+                const completed = await new Promise<boolean>((resolve) => {
+                    let settled = false;
                     let remaining = waitSec;
+                    const finish = (ok: boolean) => {
+                        if (settled) {
+                            return;
+                        }
+                        settled = true;
+                        if (countdownTimerRef.current !== null) {
+                            window.clearInterval(countdownTimerRef.current);
+                            countdownTimerRef.current = null;
+                        }
+                        countdownCancelRef.current = null;
+                        resolve(ok);
+                    };
+                    countdownCancelRef.current = () => finish(false);
                     countdownTimerRef.current = window.setInterval(() => {
                         remaining -= 1;
                         setCountdownLeft(remaining);
                         if (remaining <= 0) {
-                            if (countdownTimerRef.current !== null) {
-                                window.clearInterval(countdownTimerRef.current);
-                                countdownTimerRef.current = null;
-                            }
-                            resolve();
+                            finish(true);
                         }
                     }, 1000);
                 });
+                if (
+                    !completed ||
+                    !mountedRef.current ||
+                    primaryScreenTrack?.readyState === "ended"
+                ) {
+                    cleanupMediaResources();
+                    if (mountedRef.current) {
+                        setStatus("idle");
+                    }
+                    return;
+                }
+            } else if (!mountedRef.current || primaryScreenTrack?.readyState === "ended") {
+                cleanupMediaResources();
+                if (mountedRef.current) {
+                    setStatus("idle");
+                }
+                return;
             }
 
             const mimeType = pickSupportedVideoMimeType(
@@ -482,13 +554,17 @@ function ScreenRecorder() {
                 const finalMime = recorder.mimeType || mimeType || "video/webm";
                 const blob = new Blob(chunksRef.current, { type: finalMime });
                 const ext = videoExtensionFromMime(finalMime);
-                const url = URL.createObjectURL(blob);
 
                 cleanupMediaResources();
                 recorderRef.current = null;
                 isStoppingRef.current = false;
 
+                if (!mountedRef.current) {
+                    return;
+                }
+
                 if (blob.size > 0) {
+                    const url = URL.createObjectURL(blob);
                     const duration = Math.max(0.1, Number(totalSec.toFixed(2)));
                     setClip({
                         blob,
@@ -502,7 +578,6 @@ function ScreenRecorder() {
                     setStatus("recorded");
                     toast.success("Recording saved locally");
                 } else {
-                    URL.revokeObjectURL(url);
                     setStatus("idle");
                 }
             };
@@ -531,6 +606,11 @@ function ScreenRecorder() {
                       : "Could not start recording.";
             setError(msg);
             toast.error(msg);
+        } finally {
+            startingRef.current = false;
+            if (mountedRef.current) {
+                setIsStarting(false);
+            }
         }
     };
 
@@ -884,7 +964,9 @@ function ScreenRecorder() {
                                                 color="red"
                                                 leftSection={<IconPlayerRecord size={16} />}
                                                 onClick={beginCapture}
+                                                loading={isStarting}
                                                 disabled={
+                                                    isStarting ||
                                                     exportPhase !== null ||
                                                     (!screenSupported && !webcamSupported)
                                                 }
@@ -892,6 +974,16 @@ function ScreenRecorder() {
                                                 {clip ? "Record new" : "Start recording"}
                                             </Button>
                                         ) : null}
+
+                                        {status === "countdown" && (
+                                            <Button
+                                                variant="light"
+                                                color="gray"
+                                                onClick={stopRecording}
+                                            >
+                                                Cancel
+                                            </Button>
+                                        )}
 
                                         {isRecordingOrPaused && (
                                             <>

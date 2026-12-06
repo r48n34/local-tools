@@ -87,6 +87,7 @@ export async function renderPodcastVideo(
             outputPath,
             settings,
             hasCover,
+            duration: expectedDuration && expectedDuration > 0 ? expectedDuration : undefined,
         });
 
         const exitCode = await engine.run(command, {

@@ -33,7 +33,9 @@ function playSequence(notes: Array<[number, number, number, number]>) {
         notes.forEach(([frequency, delay, duration, volume]) =>
             playTone(context, frequency, now + delay, duration, volume),
         );
-        window.setTimeout(() => void context.close(), 1500);
+        window.setTimeout(() => {
+            void context.close().catch(() => undefined);
+        }, 1500);
     } catch {
         // Sound is optional; timer progression continues even if Web Audio is blocked.
     }

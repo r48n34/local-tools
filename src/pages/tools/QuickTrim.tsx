@@ -389,9 +389,21 @@ function QuickTrim() {
                                     text: "Keep the source container or convert the cut to a friendlier format.",
                                 },
                             ].map((item) => (
-                                <Box key={item.title} p="md" style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 10 }}>
+                                <Box
+                                    key={item.title}
+                                    p="md"
+                                    style={{
+                                        border: "1px solid var(--mantine-color-default-border)",
+                                        borderRadius: 10,
+                                    }}
+                                >
                                     <Group gap={8} mb={6}>
-                                        <ThemeIcon size={28} radius="md" variant="light" color="blue">
+                                        <ThemeIcon
+                                            size={28}
+                                            radius="md"
+                                            variant="light"
+                                            color="blue"
+                                        >
                                             {item.icon}
                                         </ThemeIcon>
                                         <Text fw={600} size="sm">

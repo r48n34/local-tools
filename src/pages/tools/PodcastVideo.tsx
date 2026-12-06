@@ -95,6 +95,7 @@ function PodcastVideo() {
     const abortRef = useRef<AbortController | null>(null);
     const audioUrlRef = useRef<string | null>(null);
     const coverUrlRef = useRef<string | null>(null);
+    const coverResetRef = useRef<() => void>(null);
     const resultUrlRef = useRef<string | null>(null);
 
     const isWorking = phase !== null;
@@ -155,6 +156,7 @@ function PodcastVideo() {
     };
 
     const handleCoverSelect = (picked: File | null) => {
+        coverResetRef.current?.();
         if (!picked) {
             return;
         }
@@ -165,14 +167,22 @@ function PodcastVideo() {
         coverUrlRef.current = url;
         const img = new Image();
         img.onload = () => {
+            if (coverUrlRef.current !== url) {
+                return;
+            }
             setCoverFile(picked);
             setCoverImage(img);
-            if (settings.backgroundStyle === "gradient") {
-                updateSettings({ backgroundStyle: "blur-cover" });
-            }
+            setSettings((curr) =>
+                curr.backgroundStyle === "gradient"
+                    ? { ...curr, backgroundStyle: "blur-cover" }
+                    : curr,
+            );
             toast.success(`Cover image loaded: ${picked.name}`);
         };
         img.onerror = () => {
+            if (coverUrlRef.current !== url) {
+                return;
+            }
             URL.revokeObjectURL(url);
             coverUrlRef.current = null;
             toast.error("Could not decode the selected cover image.");
@@ -181,15 +191,16 @@ function PodcastVideo() {
     };
 
     const handleRemoveCover = () => {
+        coverResetRef.current?.();
         if (coverUrlRef.current) {
             URL.revokeObjectURL(coverUrlRef.current);
             coverUrlRef.current = null;
         }
         setCoverFile(null);
         setCoverImage(null);
-        if (settings.backgroundStyle === "blur-cover") {
-            updateSettings({ backgroundStyle: "gradient" });
-        }
+        setSettings((curr) =>
+            curr.backgroundStyle === "blur-cover" ? { ...curr, backgroundStyle: "gradient" } : curr,
+        );
     };
 
     const handleResetAudio = () => {
@@ -342,7 +353,11 @@ function PodcastVideo() {
                                     const d = e.currentTarget.duration;
                                     if (Number.isFinite(d) && d > 0) {
                                         setAudioDuration(d);
-                                        setTrimRange([0, Number(Math.min(d, 60).toFixed(1))]);
+                                        const clampedEnd = Math.min(
+                                            d,
+                                            Math.floor(Math.min(d, 60) * 10) / 10 || d,
+                                        );
+                                        setTrimRange([0, clampedEnd]);
                                     }
                                 }}
                                 style={{ display: "none" }}
@@ -394,6 +409,7 @@ function PodcastVideo() {
                                             </div>
                                             <Group gap="xs">
                                                 <FileButton
+                                                    resetRef={coverResetRef}
                                                     onChange={handleCoverSelect}
                                                     accept="image/png,image/jpeg,image/webp"
                                                 >
@@ -570,7 +586,7 @@ function PodcastVideo() {
                                             )}
                                         </Group>
 
-                                        {audioDuration > 0 && (
+                                        {audioDuration >= 0.2 && (
                                             <>
                                                 <Switch
                                                     size="xs"
@@ -586,7 +602,7 @@ function PodcastVideo() {
                                                     <Stack gap={4}>
                                                         <RangeSlider
                                                             min={0}
-                                                            max={Math.max(0.5, audioDuration)}
+                                                            max={audioDuration}
                                                             step={0.1}
                                                             minRange={0.2}
                                                             value={trimRange}

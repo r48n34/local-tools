@@ -113,6 +113,7 @@ function AudioEnhancer() {
     const abortRef = useRef<AbortController | null>(null);
     const sourceUrlRef = useRef<string | null>(null);
     const resultUrlRef = useRef<string | null>(null);
+    const loadIdRef = useRef(0);
 
     const isWorking = phase !== null;
     const selectedFormat = useMemo(() => getAudioFormat(settings.formatId), [settings.formatId]);
@@ -174,6 +175,7 @@ function AudioEnhancer() {
 
     useEffect(() => {
         return () => {
+            loadIdRef.current += 1;
             abortRef.current?.abort();
             stopLivePreview();
             if (sourceUrlRef.current) {
@@ -215,6 +217,9 @@ function AudioEnhancer() {
             return;
         }
 
+        const currentLoadId = loadIdRef.current + 1;
+        loadIdRef.current = currentLoadId;
+
         abortRef.current?.abort();
         stopLivePreview();
         if (sourceUrl) {
@@ -240,6 +245,9 @@ function AudioEnhancer() {
                 try {
                     const data = await picked.arrayBuffer();
                     const decoded = await ctx.decodeAudioData(data.slice(0));
+                    if (loadIdRef.current !== currentLoadId) {
+                        return;
+                    }
                     setDecodedBuffer(decoded);
                 } finally {
                     await ctx.close().catch(() => undefined);
@@ -249,10 +257,13 @@ function AudioEnhancer() {
             // Native Web Audio preview unavailable for this codec; FFmpeg export still works.
         }
 
-        toast.success(`Loaded ${picked.name}`);
+        if (loadIdRef.current === currentLoadId) {
+            toast.success(`Loaded ${picked.name}`);
+        }
     };
 
     const handleChangeFile = () => {
+        loadIdRef.current += 1;
         abortRef.current?.abort();
         stopLivePreview();
         if (sourceUrl) {

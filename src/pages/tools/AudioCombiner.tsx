@@ -138,10 +138,23 @@ function AudioCombiner() {
     const [quality, setQuality] = useState<string>(getAudioFormat("mp3").defaultQuality);
     const [outputName, setOutputName] = useState<string>(DEFAULT_OUTPUT_NAME);
     const [transition, setTransition] = useState<AudioCombinerTransition>("gap");
-    const [gapSeconds, setGapSeconds] = useState<number>(0);
-    const [crossfadeSeconds, setCrossfadeSeconds] = useState<number>(1.5);
+    const [gapSecondsInput, setGapSecondsInput] = useState<number | string>(0);
+    const [crossfadeSecondsInput, setCrossfadeSecondsInput] = useState<number | string>(1.5);
     const [sampleRate, setSampleRate] = useState<AudioCombinerSampleRate>(48000);
     const [channels, setChannels] = useState<AudioCombinerChannels>("stereo");
+
+    const gapSeconds =
+        typeof gapSecondsInput === "number"
+            ? gapSecondsInput
+            : gapSecondsInput.trim() === ""
+              ? 0
+              : Number(gapSecondsInput);
+    const crossfadeSeconds =
+        typeof crossfadeSecondsInput === "number"
+            ? crossfadeSecondsInput
+            : crossfadeSecondsInput.trim() === ""
+              ? 0
+              : Number(crossfadeSecondsInput);
 
     const [phase, setPhase] = useState<AudioCombinePhase | null>(null);
     const [progress, setProgress] = useState<number>(0);
@@ -150,6 +163,7 @@ function AudioCombiner() {
     const [result, setResult] = useState<CombineResultView | null>(null);
 
     const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
+    const activePreviewIdRef = useRef<string | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const clipsRef = useRef<AudioCombinerClip[]>([]);
 
@@ -230,6 +244,7 @@ function AudioCombiner() {
     }, [clips, crossfadeSeconds, transition]);
 
     function stopPreview(): void {
+        activePreviewIdRef.current = null;
         if (audioPreviewRef.current) {
             audioPreviewRef.current.pause();
         }
@@ -264,22 +279,52 @@ function AudioCombiner() {
         }
 
         if (playingId === id) {
-            audio.pause();
-            setPlayingId(null);
+            stopPreview();
+            return;
+        }
+
+        audio.pause();
+        activePreviewIdRef.current = id;
+        setPlayingId(null);
+
+        const startPlayback = () => {
+            if (activePreviewIdRef.current !== id) {
+                return;
+            }
+            if (target.trimStart > 0) {
+                try {
+                    audio.currentTime = target.trimStart;
+                } catch {
+                    // Some browsers disallow seeking until metadata is ready.
+                }
+            }
+            audio
+                .play()
+                .then(() => {
+                    if (activePreviewIdRef.current === id) {
+                        setPlayingId(id);
+                    }
+                })
+                .catch(() => {
+                    if (activePreviewIdRef.current === id) {
+                        activePreviewIdRef.current = null;
+                        setPlayingId(null);
+                        toast.error(
+                            "Your browser cannot preview this audio format directly, but FFmpeg can still combine it.",
+                        );
+                    }
+                });
+        };
+
+        if (audio.src === target.objectUrl && audio.readyState >= 1) {
+            audio.currentTime = target.trimStart;
+            startPlayback();
             return;
         }
 
         audio.src = target.objectUrl;
-        audio.currentTime = target.trimStart;
-        audio
-            .play()
-            .then(() => setPlayingId(id))
-            .catch(() => {
-                setPlayingId(null);
-                toast.error(
-                    "Your browser cannot preview this audio format directly, but FFmpeg can still combine it.",
-                );
-            });
+        audio.addEventListener("loadedmetadata", startPlayback, { once: true });
+        audio.load();
     }
 
     function handleClipChange(updated: AudioCombinerClip): void {
@@ -451,18 +496,26 @@ function AudioCombiner() {
                     ref={audioPreviewRef}
                     style={{ display: "none" }}
                     onTimeUpdate={(event) => {
-                        if (!playingClip) {
+                        const activeId = activePreviewIdRef.current;
+                        const activeClip = activeId
+                            ? (clipsRef.current.find((clip) => clip.id === activeId) ?? null)
+                            : playingClip;
+                        if (!activeClip) {
                             return;
                         }
                         if (
-                            playingClip.trimEnd !== null &&
-                            event.currentTarget.currentTime >= playingClip.trimEnd
+                            activeClip.trimEnd !== null &&
+                            event.currentTarget.currentTime >= activeClip.trimEnd
                         ) {
                             event.currentTarget.pause();
+                            activePreviewIdRef.current = null;
                             setPlayingId(null);
                         }
                     }}
-                    onEnded={() => setPlayingId(null)}
+                    onEnded={() => {
+                        activePreviewIdRef.current = null;
+                        setPlayingId(null);
+                    }}
                 />
 
                 <Stack gap="lg">
@@ -708,13 +761,14 @@ function AudioCombiner() {
                                                 max={MAX_GAP_SECONDS}
                                                 step={0.5}
                                                 decimalScale={1}
-                                                value={gapSeconds}
+                                                value={gapSecondsInput}
                                                 disabled={busy}
                                                 onChange={(value) => {
-                                                    setGapSeconds(
-                                                        typeof value === "number" ? value : 0,
-                                                    );
+                                                    setGapSecondsInput(value);
                                                     setResult(null);
+                                                }}
+                                                onBlur={() => {
+                                                    setGapSecondsInput(clampGapSeconds(gapSeconds));
                                                 }}
                                             />
                                         ) : (
@@ -731,13 +785,22 @@ function AudioCombiner() {
                                                 max={MAX_CROSSFADE_SECONDS}
                                                 step={0.5}
                                                 decimalScale={1}
-                                                value={crossfadeSeconds}
+                                                value={crossfadeSecondsInput}
                                                 disabled={busy}
                                                 onChange={(value) => {
-                                                    setCrossfadeSeconds(
-                                                        typeof value === "number" ? value : 1.5,
-                                                    );
+                                                    setCrossfadeSecondsInput(value);
                                                     setResult(null);
+                                                }}
+                                                onBlur={() => {
+                                                    const clamped =
+                                                        Number.isFinite(crossfadeSeconds) &&
+                                                        crossfadeSeconds >= MIN_CROSSFADE_SECONDS
+                                                            ? Math.min(
+                                                                  MAX_CROSSFADE_SECONDS,
+                                                                  crossfadeSeconds,
+                                                              )
+                                                            : 1.5;
+                                                    setCrossfadeSecondsInput(clamped);
                                                 }}
                                             />
                                         )}

@@ -254,9 +254,7 @@ function VideoCompress() {
 
     const savedBytes = result && clip ? clip.file.size - result.blob.size : 0;
     const savedPercent =
-        result && clip && clip.file.size > 0
-            ? Math.round((savedBytes / clip.file.size) * 100)
-            : 0;
+        result && clip && clip.file.size > 0 ? Math.round((savedBytes / clip.file.size) * 100) : 0;
 
     return (
         <>

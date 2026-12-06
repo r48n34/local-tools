@@ -508,7 +508,9 @@ function VideoToImages() {
                                                             label: `${value} px`,
                                                         })),
                                                     ]}
-                                                    value={width === null ? "source" : String(width)}
+                                                    value={
+                                                        width === null ? "source" : String(width)
+                                                    }
                                                     allowDeselect={false}
                                                     onChange={(value) =>
                                                         setWidth(

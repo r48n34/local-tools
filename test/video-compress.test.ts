@@ -258,7 +258,12 @@ test("validates resolution, trims, and copy compatibility", () => {
         /supported output resolution/,
     );
     assert.throws(
-        () => validateCompressSettings({ ...baseSettings, trim: { start: 5, end: 5 } }, info(), "mp4"),
+        () =>
+            validateCompressSettings(
+                { ...baseSettings, trim: { start: 5, end: 5 } },
+                info(),
+                "mp4",
+            ),
         /at least 0.1 seconds/,
     );
     assert.throws(
@@ -271,7 +276,12 @@ test("validates resolution, trims, and copy compatibility", () => {
         /outside the video/,
     );
     assert.throws(
-        () => validateCompressSettings({ ...baseSettings, mode: "copy", container: "webm" }, info(), "webm"),
+        () =>
+            validateCompressSettings(
+                { ...baseSettings, mode: "copy", container: "webm" },
+                info(),
+                "webm",
+            ),
         /cannot be copied into WEBM/,
     );
     assert.throws(
