@@ -102,6 +102,7 @@ function renderPage(Page: ComponentType) {
 type PageCase = [name: string, loader: () => Promise<{ default: ComponentType }>];
 
 const toolPages: PageCase[] = [
+    ["AudioCombiner", () => import("../src/pages/tools/AudioCombiner.tsx")],
     ["AudioExtractor", () => import("../src/pages/tools/AudioExtractor.tsx")],
     ["CameraQR", () => import("../src/pages/tools/CameraQR.tsx")],
     ["GenerateTypes", () => import("../src/pages/tools/GenerateTypes.tsx")],
@@ -116,6 +117,11 @@ const toolPages: PageCase[] = [
     ["LuckyDraw", () => import("../src/pages/tools/LuckyDraw.tsx")],
     ["PasswordGenerator", () => import("../src/pages/tools/PasswordGenerator.tsx")],
     ["HashChecksum", () => import("../src/pages/tools/HashChecksum.tsx")],
+    ["FileEncryptor", () => import("../src/pages/tools/FileEncryptor.tsx")],
+    ["TotpVerifier", () => import("../src/pages/tools/TotpVerifier.tsx")],
+    ["UnitConverter", () => import("../src/pages/tools/UnitConverter.tsx")],
+    ["WordCounter", () => import("../src/pages/tools/WordCounter.tsx")],
+    ["FocusTimer", () => import("../src/pages/tools/FocusTimer.tsx")],
     ["PdfConvertImage", () => import("../src/pages/tools/PdfConvertImage.tsx")],
     ["PdfOrganizer", () => import("../src/pages/tools/PdfOrganizer.tsx")],
     ["PdfProtect", () => import("../src/pages/tools/PdfProtect.tsx")],

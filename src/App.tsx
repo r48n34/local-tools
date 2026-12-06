@@ -20,6 +20,7 @@ import Layout from "./components/common/Layout";
 
 const HomePage = lazy(() => import("./pages/HomePage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
+const AudioCombiner = lazy(() => import("./pages/tools/AudioCombiner"));
 const AudioExtractor = lazy(() => import("./pages/tools/AudioExtractor"));
 const GifMaker = lazy(() => import("./pages/tools/GifMaker"));
 const ImageConvert = lazy(() => import("./pages/tools/ImageConvert"));
@@ -33,6 +34,11 @@ const Sketchpad = lazy(() => import("./pages/tools/Sketchpad"));
 const LuckyDraw = lazy(() => import("./pages/tools/LuckyDraw"));
 const PasswordGenerator = lazy(() => import("./pages/tools/PasswordGenerator"));
 const HashChecksum = lazy(() => import("./pages/tools/HashChecksum"));
+const FileEncryptor = lazy(() => import("./pages/tools/FileEncryptor"));
+const TotpVerifier = lazy(() => import("./pages/tools/TotpVerifier"));
+const UnitConverter = lazy(() => import("./pages/tools/UnitConverter"));
+const WordCounter = lazy(() => import("./pages/tools/WordCounter"));
+const FocusTimer = lazy(() => import("./pages/tools/FocusTimer"));
 const PdfConvertImage = lazy(() => import("./pages/tools/PdfConvertImage"));
 const PdfOrganizer = lazy(() => import("./pages/tools/PdfOrganizer"));
 const PdfProtect = lazy(() => import("./pages/tools/PdfProtect"));
@@ -110,6 +116,26 @@ export const mainRouteObj = [
                 element: <HashChecksum />,
             },
             {
+                path: "/fileEncryptor",
+                element: <FileEncryptor />,
+            },
+            {
+                path: "/totpVerifier",
+                element: <TotpVerifier />,
+            },
+            {
+                path: "/unitConverter",
+                element: <UnitConverter />,
+            },
+            {
+                path: "/wordCounter",
+                element: <WordCounter />,
+            },
+            {
+                path: "/focusTimer",
+                element: <FocusTimer />,
+            },
+            {
                 path: "/pdfConvertImages",
                 element: <PdfConvertImage />,
             },
@@ -128,6 +154,10 @@ export const mainRouteObj = [
             {
                 path: "/audioExtractor",
                 element: <AudioExtractor />,
+            },
+            {
+                path: "/audioCombiner",
+                element: <AudioCombiner />,
             },
             {
                 path: "/voiceRecorder",

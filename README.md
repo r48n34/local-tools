@@ -30,6 +30,7 @@ URL: https://media-local-tools.vercel.app/
 - ✅ QR maker
 - ✅ Video editor
 - ✅ Video to audio extractor (MP3, M4A, WAV, OGG, FLAC)
+- ✅ Audio combiner / merger (reorder, trim, gap or crossfade, MP3/M4A/WAV/OGG/FLAC)
 - ✅ Quick video trimmer (lossless stream copy)
 - ✅ GIF / animated WebP maker
 - ✅ Video to images (frames and contact sheets)
@@ -42,6 +43,11 @@ URL: https://media-local-tools.vercel.app/
 - ✅ Sketchpad & image annotator (with privacy pixelate brush)
 - ✅ Text diff & compare (side-by-side, unified, `.diff` export)
 - ✅ File & text hash / checksum verifier (SHA, MD5, CRC32)
+- ✅ File & text encryptor / decryptor (AES-256-GCM + PBKDF2)
+- ✅ 2FA / TOTP backup verifier (RFC 6238, SHA-1/256/512, `otpauth://`)
+- ✅ Unit & data size converter (SI vs IEC + transfer time estimator)
+- ✅ Word counter, keyword density & text cleaner
+- ✅ Focus / Pomodoro timer & stopwatch with laps and local session log
 - ⬜️ More images processing related utils
 - ⬜️ More voice related utils
 - ⬜️ More text related utils
