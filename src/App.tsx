@@ -21,6 +21,9 @@ import Layout from "./components/common/Layout";
 const HomePage = lazy(() => import("./pages/HomePage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 const AudioCombiner = lazy(() => import("./pages/tools/AudioCombiner"));
+const AudioConverter = lazy(() => import("./pages/tools/AudioConverter"));
+const AudioCutter = lazy(() => import("./pages/tools/AudioCutter"));
+const AudioEnhancer = lazy(() => import("./pages/tools/AudioEnhancer"));
 const AudioExtractor = lazy(() => import("./pages/tools/AudioExtractor"));
 const GifMaker = lazy(() => import("./pages/tools/GifMaker"));
 const ImageConvert = lazy(() => import("./pages/tools/ImageConvert"));
@@ -47,6 +50,9 @@ const VideoCompress = lazy(() => import("./pages/tools/VideoCompress"));
 const VideoEditor = lazy(() => import("./pages/tools/VideoEditor"));
 const VideoToImages = lazy(() => import("./pages/tools/VideoToImages"));
 const VoiceRecorder = lazy(() => import("./pages/tools/VoiceRecorder"));
+const ScreenRecorder = lazy(() => import("./pages/tools/ScreenRecorder"));
+const SubtitleEditor = lazy(() => import("./pages/tools/SubtitleEditor"));
+const PodcastVideo = lazy(() => import("./pages/tools/PodcastVideo"));
 const ScanQR = lazy(() => import("./pages/tools/ScanQR"));
 const CameraQR = lazy(() => import("./pages/tools/CameraQR"));
 const QRmaker = lazy(() => import("./pages/tools/QRmaker"));
@@ -178,6 +184,30 @@ export const mainRouteObj = [
             {
                 path: "/videoCompress",
                 element: <VideoCompress />,
+            },
+            {
+                path: "/audioConverter",
+                element: <AudioConverter />,
+            },
+            {
+                path: "/audioCutter",
+                element: <AudioCutter />,
+            },
+            {
+                path: "/audioEnhancer",
+                element: <AudioEnhancer />,
+            },
+            {
+                path: "/screenRecorder",
+                element: <ScreenRecorder />,
+            },
+            {
+                path: "/subtitleEditor",
+                element: <SubtitleEditor />,
+            },
+            {
+                path: "/podcastVideo",
+                element: <PodcastVideo />,
             },
             {
                 path: "/scanQR",

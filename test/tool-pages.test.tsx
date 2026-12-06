@@ -103,6 +103,9 @@ type PageCase = [name: string, loader: () => Promise<{ default: ComponentType }>
 
 const toolPages: PageCase[] = [
     ["AudioCombiner", () => import("../src/pages/tools/AudioCombiner.tsx")],
+    ["AudioConverter", () => import("../src/pages/tools/AudioConverter.tsx")],
+    ["AudioCutter", () => import("../src/pages/tools/AudioCutter.tsx")],
+    ["AudioEnhancer", () => import("../src/pages/tools/AudioEnhancer.tsx")],
     ["AudioExtractor", () => import("../src/pages/tools/AudioExtractor.tsx")],
     ["CameraQR", () => import("../src/pages/tools/CameraQR.tsx")],
     ["GenerateTypes", () => import("../src/pages/tools/GenerateTypes.tsx")],
@@ -126,8 +129,11 @@ const toolPages: PageCase[] = [
     ["PdfOrganizer", () => import("../src/pages/tools/PdfOrganizer.tsx")],
     ["PdfProtect", () => import("../src/pages/tools/PdfProtect.tsx")],
     ["PercentEncoding", () => import("../src/pages/tools/PercentEncoding.tsx")],
+    ["PodcastVideo", () => import("../src/pages/tools/PodcastVideo.tsx")],
     ["QRmaker", () => import("../src/pages/tools/QRmaker.tsx")],
     ["ScanQR", () => import("../src/pages/tools/ScanQR.tsx")],
+    ["ScreenRecorder", () => import("../src/pages/tools/ScreenRecorder.tsx")],
+    ["SubtitleEditor", () => import("../src/pages/tools/SubtitleEditor.tsx")],
     ["TextConvert", () => import("../src/pages/tools/TextConvert.tsx")],
     ["TextDiff", () => import("../src/pages/tools/TextDiff.tsx")],
     ["VideoEditor", () => import("../src/pages/tools/VideoEditor.tsx")],

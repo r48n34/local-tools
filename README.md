@@ -48,6 +48,12 @@ URL: https://media-local-tools.vercel.app/
 - ✅ Unit & data size converter (SI vs IEC + transfer time estimator)
 - ✅ Word counter, keyword density & text cleaner
 - ✅ Focus / Pomodoro timer & stopwatch with laps and local session log
+- ✅ Audio converter & batch compressor (MP3, M4A, Opus, OGG, WAV, FLAC + ZIP)
+- ✅ Waveform audio cutter & splitter (trim, middle cut-out, fades, markers & silence split)
+- ✅ Audio enhancer (volume, EBU R128 loudness, noise cleanup, EQ, silence trim & speed)
+- ✅ Screen & webcam recorder (Screen, Webcam, PiP overlay, WebM & local MP4 export)
+- ✅ Subtitle editor & converter (SRT, VTT, ASS, TXT, video sync, extract & soft-mux)
+- ✅ Podcast / audio-to-video clip maker (cover art, titles & animated waveform/bars MP4)
 - ⬜️ More images processing related utils
 - ⬜️ More voice related utils
 - ⬜️ More text related utils
